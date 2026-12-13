@@ -1,0 +1,96 @@
+---
+import Gilding from './Gilding.astro';
+const birds=[[0,0,1],[-46,-23,.78],[-63,9,.56],[-101,-19,.55],[47,-31,.74],[74,-38,.46]];
+---
+<div class="land" aria-hidden="true">
+  <div class="sunrise"></div>
+  {[0,1,2].map(i=><div class={'ridge plane'+i}></div>)}
+  <svg class="flock" viewBox="-130 -70 230 120" fill="currentColor" focusable="false">
+    {birds.map(([x,y,s],i) => <g transform={'translate('+x+' '+y+') scale('+s+')'}>
+      <path style={'--beat:'+(-.2*i)+'s'} d="M-24 -8Q-8 -7 0 1Q4 -6 23 -12Q7 -4 1 5L-2 6Q-7 -2 -24 -8"/>
+    </g>)}
+  </svg>
+  <div class="penwork">
+    <Gilding />
+    <Gilding side="right"/>
+  </div>
+  <div class="wash"></div>
+</div>
+<style>
+  .land {display:none}
+  :global(.playing) .land {
+    position:fixed;inset:0;overflow:hidden;display:block;z-index:11;
+    pointer-events:none;isolation:isolate;--start:1.12s;
+    background:var(--bg);animation:fade-scene 4.48s both;
+  }
+  .ridge {
+    position:absolute;bottom:-1px;left:-7%;width:114%;height:77%;
+    background:center bottom / 100% 100% no-repeat;
+    filter:var(--ink);mix-blend-mode:var(--blend,multiply);
+    animation:drift 4.5s both;
+  }
+  .plane0 {background-image:url('/ridge-0.webp');--shift:6%;--drop:20%}
+  .plane1 {background-image:url('/ridge-1.webp');--shift:14%;--drop:29%}
+  .plane2 {background-image:url('/ridge-2.webp');--shift:27%;--drop:49%}
+  @property --hollow {
+    syntax:'<percentage>';
+    inherits:false;
+    initial-value:0%;
+  }
+  .sunrise {
+    position:absolute;top:50%;left:50%;width:min(72vmin,840px);aspect-ratio:1;
+    border-radius:50%;background:#b93b22;
+    mask-image:radial-gradient(circle closest-side,transparent var(--hollow),#000 calc(var(--hollow) + 1%));
+    animation:sun 1.9s cubic-bezier(.38,0,.21,1) both;
+  }
+  .flock {
+    position:absolute;width:16vw;left:8%;top:18%;overflow:visible;
+    animation:flight 4s linear both;
+  }
+  .flock path {animation:wing 1.45s var(--beat) ease-in-out infinite}
+  .penwork {
+    position:absolute;inset:0;animation:depart 4.2s both;
+  }
+  .penwork :global(.gilding) {position:absolute;width:39vw;top:22%}
+  .penwork :global(.left) {left:-2%}
+  .penwork :global(.right) {right:-2%;top:27%}
+  .wash {
+    position:absolute;inset:-48% -26%;transform:rotate(-16deg);
+    background:var(--fg);mask:url('/ink-4.webp') center/100% 100% no-repeat;
+    animation:cut 1.35s 3.19s cubic-bezier(.65,0,.25,1) both;
+  }
+  @keyframes fade-scene {0%,82%{opacity:1}100%{opacity:0}}
+  @keyframes drift {
+    0%{transform:translateY(var(--shift)) scale(1.22);opacity:0}
+    22%{opacity:1}
+    73%{transform:translateY(0) scale(1);opacity:1}
+    100%{transform:translateY(var(--drop)) scale(1.24);opacity:0}
+  }
+  @keyframes sun {
+    0%{transform:translate(-50%,34%) scale(.35);opacity:0}
+    38%{opacity:1}
+    54%{transform:translate(-50%,-50%) scale(1);opacity:1;--hollow:0%}
+    100%{transform:translate(-50%,-50%) scale(1.04);--hollow:103%;opacity:0}
+  }
+  @keyframes flight {
+    0%{transform:translate(-90%,48%) scale(.55);opacity:0}
+    18%,69%{opacity:.86}
+    100%{transform:translate(48%,-86%) scale(.86);opacity:0}
+  }
+  @keyframes wing {50%{transform:scaleY(-.55) rotate(5deg)}}
+  @keyframes depart {0%,79%{opacity:1}100%{transform:scale(1.55);opacity:0}}
+  @keyframes cut {
+    0%{transform:translate(-120%,40%) rotate(-16deg);opacity:0}
+    26%{opacity:.93}
+    52%{transform:translate(0) rotate(-16deg);opacity:.94}
+    100%{transform:translate(120%,-40%) rotate(-16deg);opacity:0}
+  }
+  @media(max-aspect-ratio:1/1) {
+    .ridge {height:49%}
+    .flock {width:31vw;top:21%}
+    .penwork :global(.gilding) {width:64vw;top:20%}
+    .penwork :global(.right) {top:58%;right:-13%}
+    .penwork :global(.left) {left:-8%}
+    .wash {inset:-20% -76%;rotate:-18deg}
+  }
+</style>

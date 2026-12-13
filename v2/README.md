@@ -15,6 +15,14 @@ Open [the homepage](http://127.0.0.1:4321/). Save a Markdown file to see changes
 
 The first homepage visit draws the name. Use **Replay intro** to see it again or **Skip intro** or Escape to leave early. Reduced motion disables the sequence. Deep links open directly. The theme follows the OS until you use the sun or moon. Ctrl+K or Cmd+K searches titles, sections, labels, descriptions and tags. Enter opens the first match.
 
+## Homepage motion experiment
+
+The local Git tag `mza-before-ink-experiment` preserves the previous version at `505c4d7`, including the theme fix. The experimental homepage is a single subsequent commit on `redesign/v2`. To undo just the experiment later, revert that commit by its hash. No author files need to change.
+
+The five-second opening uses a separate first-visit flag for this version. Replay it from the homepage. Move the pointer across the signature to paint with the nib, or tap the signature to reveal the gold ornament. The section marks stay until the whole section leaves the viewport. Reduced motion retains static dividers. Scroll-driven reed growth requires support for CSS view timelines and is limited to wide screens.
+
+The three ridge textures are generated offline with `node scripts/landscape.mjs`. The penwork is decorative and adds no text to the original name.
+
 ## Write a page
 
 Create a UTF-8 Markdown file such as `content/writing/ai/attention.md` under this directory. Use a short lowercase filename with hyphens. Only the title is required.
@@ -67,7 +75,7 @@ The original brush artwork is a provisional interpretation of مهدي. Pressure
 
 ## Review record
 
-The static build produced 17 pages. Thirteen Playwright tests passed in headless Chromium on Windows. They cover light and dark desktop and mobile views, OS theme, repeated theme switches, browser color-scheme overrides and toggle persistence, intro, replay, keyboard skip, reduced motion, direct links, search, menu, tablet touch emulation, no-JavaScript reading and 320px overflow on the generated routes. Homepage axe checks used WCAG 2.0 and 2.1 A/AA tags. The Arabic draft was absent from generated HTML. This does not establish full WCAG conformance or real-device and cross-browser coverage.
+The static build produced 17 pages. Fourteen Playwright tests passed in headless Chromium on Windows. They cover light and dark desktop and mobile views, OS theme, repeated theme switches, browser color-scheme overrides and toggle persistence, intro, replay, keyboard skip, reduced motion, direct links, search, menu, tablet touch emulation, no-JavaScript reading and 320px overflow on the generated routes. Homepage axe checks used WCAG 2.0 and 2.1 A/AA tags. The Arabic draft was absent from generated HTML. This does not establish full WCAG conformance or real-device and cross-browser coverage.
 
 The original signature and seal are retained. Review the opening sequence, scroll timing, homepage line and sample material. The Hugo experience page gives two different PhD start dates. Current status, affiliation, CV and contact details need confirmation before launch.
 

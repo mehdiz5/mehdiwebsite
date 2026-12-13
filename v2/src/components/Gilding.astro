@@ -1,0 +1,45 @@
+---
+/* An ornamental spray of split leaves and loops around a palmette.
+   It carries no text. The same penwork returns at the page margins. */
+const { side='left' } = Astro.props;
+const curls=[
+  'M-22 375C126 308 242 30 390 132C480 194 405 306 324 252C262 210 351 139 376 194C393 232 332 231 347 207',
+  'M9 370C153 288 309 21 467 135Q515 171 550 146',
+  'M88 329C256 203 350 364 500 295C576 260 520 203 494 239C480 261 511 273 518 253',
+  'M192 208C205 158 166 97 115 134C64 172 142 219 152 171C156 148 125 148 131 166',
+  'M198 206C180 151 238 81 286 58Q343 26 363 0',
+  'M224 291C306 281 327 331 310 360C290 391 247 363 268 343Q282 332 284 350',
+];
+const leaves=[
+  [92,319,-125,1],[122,287,-33,.69],[176,216,-52,.78],[196,197,-3,.58],
+  [226,150,40,.48],[247,89,36,.69],[309,44,64,.47],[413,154,148,.6],
+  [417,237,239,.69],[404,312,59,.68],[458,307,138,.73],[254,292,-48,.52],
+  [125,185,-94,.45],[529,229,48,.6],[285,106,-50,.62],
+];
+---
+<svg class:list={['gilding',side]} aria-hidden="true" viewBox="0 0 570 410" fill="none" focusable="false">
+  <g stroke="currentColor" stroke-linecap="round">
+    {curls.map((d,i)=><path d={d} pathLength="1" stroke-width={i===0?2.7:1.5} style={'--i:'+i} />)}
+    <path d="M42 352Q281 115 365 86M141 283Q266 259 360 292" pathLength="1" stroke-width=".8" />
+  </g>
+  <g class="leaves" fill="currentColor">
+    {leaves.map(([x,y,angle,scale])=><g transform={'translate('+x+' '+y+') rotate('+angle+') scale('+scale+')'}>
+      <path d="M0 0Q-4 -19 9 -39Q10 -27 24 -25Q9 -22 6 -10Q6 -22 14 -24Q6 -25 0 0M0 0C-3 -24 -24 -22 -18 -43C-14 -25 6 -30 0 0" />
+      <path d="M-4 -40Q-10 -53 -4 -69Q5 -52 -4 -40" />
+    </g>)}
+    {Array.from({length:8},(_,i)=><path transform={'translate(192 208) rotate('+i*45+')'} d="M0 -6Q-12 -14 0 -28Q12 -14 0 -6"/>)}
+    <circle cx="192" cy="208" r="5"/>
+    <circle cx="348" cy="207" r="4"/>
+    <circle cx="282" cy="350" r="3.8"/>
+  </g>
+</svg>
+<style>
+  svg {pointer-events:none;overflow:visible;color:var(--gold,#ae7a30)}
+  .right {transform:scale(-1,1)}
+  @media(prefers-reduced-motion:no-preference) {
+    g[stroke] path {stroke-dasharray:1 1;animation:trace 1.25s calc(var(--start,0s) + var(--i,0)*70ms) both}
+    .leaves {animation:bloom .7s calc(var(--start,0s) + .68s) both}
+  }
+  @keyframes trace {from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+  @keyframes bloom {from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+</style>

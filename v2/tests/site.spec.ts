@@ -80,9 +80,11 @@ test('intro, replay, skip, fragment and reduced motion',async ({page}) => {
   await expect(skip).toBeHidden();
   await page.locator('#replay').click();
   await expect(skip).toBeVisible();
-  await page.waitForTimeout(2150);
+  await expect(page.locator('.land')).toBeVisible();
+  await page.waitForTimeout(3000);
   await page.screenshot({path:'test-results/intro.png'});
-  await expect(skip).toBeHidden({timeout:4000});
+  await expect(page.locator('.land')).toBeHidden({timeout:4000});
+  await expect(skip).toBeHidden();
   await page.evaluate(()=>localStorage.clear());
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.reload();
@@ -177,18 +179,36 @@ test('scroll paints a divider without blocking reading or reduced motion', async
   const heading=page.locator('#research .section-heading');
   await page.evaluate(()=>window.scrollTo({top:530,behavior:'instant'}));
   await expect(heading).toHaveClass(/painted/);
-  await heading.evaluate(el=>{
-    for(const motion of el.getAnimations({subtree:true})) {
-      motion.pause();
-      motion.currentTime=640;
-    }
-  });
+  await heading.evaluate(el=>Promise.all(el.getAnimations({subtree:true}).map(a=>a.finished)));
   await expect(heading).toBeVisible();
-  expect(await heading.evaluate(el=>el.getAnimations({subtree:true}).length)).toBe(2);
+  expect(await heading.evaluate(el=>Number(getComputedStyle(el,'::before').opacity))).toBeGreaterThan(.9);
   await page.screenshot({path:'test-results/scroll.png'});
+  const bottom = await page.locator('#research').evaluate(el=>el.offsetTop+el.offsetHeight);
+  await page.evaluate(y=>window.scrollTo({top:y-60,behavior:'instant'}),bottom);
+  await expect(heading).toHaveClass(/painted/);
+  await page.evaluate(y=>window.scrollTo({top:y+20,behavior:'instant'}),bottom);
+  await expect(heading).not.toHaveClass(/painted/);
+  await page.evaluate(()=>window.scrollTo({top:530,behavior:'instant'}));
+  await expect(heading).toHaveClass(/painted/);
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.goto('/#writing');
   await expect(page.locator('.enso')).toBeHidden();
   await expect(page.locator('#writing')).toBeInViewport();
   expect(await page.locator('#writing').evaluate(el=>el.getAnimations({subtree:true}).length)).toBe(0);
+});
+
+test('tracing the signature shows ornament, leaves ink, then clears', async ({page})=>{
+  await page.goto('/');
+  await page.locator('#skip-intro').click();
+  const box=await page.locator('#art').boundingBox();
+  if (!box) throw Error('Missing signature');
+  await page.mouse.move(box.x+90,box.y+120);
+  await page.mouse.move(box.x+235,box.y+180,{steps:12});
+  await expect(page.locator('.halo')).toBeVisible();
+  const ink = () => page.locator('#pen').evaluate((canvas:HTMLCanvasElement)=>
+    canvas.getContext('2d')!.getImageData(0,0,canvas.width,canvas.height).data.some(x=>x>0));
+  await expect.poll(ink).toBe(true);
+  await page.mouse.move(1,1);
+  await expect(page.locator('.halo')).toBeHidden();
+  await expect.poll(ink).toBe(false);
 });

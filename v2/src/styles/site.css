@@ -9,12 +9,12 @@
 }
 :root[data-theme=dark] {
   color-scheme:dark;
-  --bg:#161816; --fg:#fff; --secondary:#c1c4be; --rule:#454743; --soft:#777a74; --ink:invert(1);
+  --bg:#161816; --fg:#fff; --secondary:#c1c4be; --rule:#454743; --soft:#777a74; --ink:invert(1); --blend:screen; --gold:#dfb469;
 }
 @media(prefers-color-scheme:dark) {
   :root:not([data-theme]) {
     color-scheme:dark;
-    --bg:#161816; --fg:#fff; --secondary:#c1c4be; --rule:#454743; --soft:#777a74; --ink:invert(1);
+    --bg:#161816; --fg:#fff; --secondary:#c1c4be; --rule:#454743; --soft:#777a74; --ink:invert(1); --blend:screen; --gold:#dfb469;
   }
 }
 body {margin:0;overflow-x:clip}
@@ -88,7 +88,10 @@ dialog label {font:480 28px var(--serif)}
 #results a {gap:14px;padding:14px 4px;border-top:1px solid var(--rule)}
 #results small {color:var(--secondary);white-space:nowrap}
 #skip-intro {display:none}
-.playing #skip-intro {display:flex;align-items:center;gap:9px;position:fixed;right:5vw;top:22px;font-size:14px;z-index:14;padding:12px}
+.playing #skip-intro {display:flex;align-items:center;gap:9px;position:fixed;right:5vw;top:22px;font-size:14px;z-index:14;padding:12px;background:var(--bg);animation:exit-skip .22s 4.02s both}
+.playing header {animation:enter-header .5s 4.28s both}
+@keyframes exit-skip {to{opacity:0;visibility:hidden}}
+@keyframes enter-header {from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:none}}
 /* The circular aperture opens under the expanding brush ring.
    The opacity finish also works without registered CSS properties. */
 @property --aperture {
@@ -100,7 +103,7 @@ dialog label {font:480 28px var(--serif)}
   content:''; position:fixed; inset:0; z-index:10;
   background:var(--bg);
   mask-image:radial-gradient(circle,transparent calc(var(--aperture) - 1px),black var(--aperture));
-  animation:open-page 1s 2.22s cubic-bezier(.6,0,.28,1) both;
+  animation:open-page 1.1s 3.54s cubic-bezier(.6,0,.28,1) both;
 }
 @keyframes open-page {
   0% {--aperture:0px}
@@ -132,4 +135,38 @@ dialog label {font:480 28px var(--serif)}
 @media(prefers-reduced-motion:no-preference) {html {scroll-behavior:smooth}}
 @media(prefers-reduced-motion:reduce) {
   *,*::after,*::before {animation:none!important; transition:none!important}
+}
+
+/* Keep the expressive link treatment local to the front page. */
+@media(prefers-reduced-motion:no-preference) {
+  [data-home=yes] nav a::after {
+    height:8px; bottom:1px; background:#b43d25;
+    mask:url('/ink-4.webp') center/100% 100% no-repeat;
+    transition:transform .38s cubic-bezier(.2,.8,.25,1);
+  }
+  [data-home=yes] nav a:focus-visible::after {transform:scaleX(1)}
+  .shelf .rows a {position:relative}
+  .shelf .rows a::after {
+    content:''; position:absolute; top:50%; right:-10px;
+    width:46px;height:46px; pointer-events:none;
+    background:#b83f23; mask:url('/ink-3.webp') center/contain no-repeat;
+    transform:translateY(-50%) rotate(-80deg) scale(.5);opacity:0;
+    transition:transform .5s cubic-bezier(.2,.8,.25,1),opacity .25s;
+  }
+  .shelf .rows a:is(:hover,:focus-visible)::after {
+    transform:translateY(-50%) rotate(10deg) scale(1);opacity:1;
+  }
+  .shelf .rows a:is(:hover,:focus-visible) svg {transform:rotate(-42deg)}
+  .shelf .rows .entry {transition:transform .36s}
+  .shelf .rows a:is(:hover,:focus-visible) .entry {text-decoration:none;transform:translateX(7px)}
+  .shelf .rows .meta::after {
+    content:'';display:block;width:min(90%,105px);height:9px;
+    background:#b43d25;mask:url('/ink-4.webp') center/100% 100% no-repeat;
+    transform-origin:left;transform:scaleX(0);transition:transform .42s;
+  }
+  .shelf .rows a:is(:hover,:focus-visible) .meta::after {transform:scaleX(1)}
+  @media(max-width:740px) {
+    .shelf .rows a::after {width:36px;height:36px;right:-8px;top:calc(50% + 18px)}
+    .shelf .rows a:is(:hover,:focus-visible) .entry {transform:none}
+  }
 }

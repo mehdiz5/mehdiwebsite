@@ -29,11 +29,11 @@ const entries = await published();
         try {
           const theme = localStorage.getItem('mza:theme');
           if (theme === 'light' || theme === 'dark') root.dataset.theme = theme;
-          if (root.dataset.home === 'yes' && !location.hash && !localStorage.getItem('mza:seen:enso')
+          if (root.dataset.home === 'yes' && !location.hash && !localStorage.getItem('mza:seen:landscape')
             && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            localStorage.setItem('mza:seen:enso','yes');
+            localStorage.setItem('mza:seen:landscape','yes');
             root.classList.add('playing');
-            window.introTimer = setTimeout(() => root.classList.remove('playing'), 4500);
+            window.introTimer = setTimeout(() => root.classList.remove('playing'), 6200);
           }
         } catch {}
       })();

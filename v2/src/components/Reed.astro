@@ -1,0 +1,39 @@
+---
+const {flip=false}=Astro.props;
+const nodes=[[40,64,1],[48,138,-1],[37,221,1],[30,291,-1]];
+---
+<svg class:list={['reed',{flip}]} aria-hidden="true" viewBox="0 0 82 360" fill="currentColor">
+  <path d="M21 355Q34 296 32 295L28 290Q33 241 35 223L34 219Q48 156 45 142L43 137Q44 81 38 67L37 61Q33 22 16 1Q40 19 42 62L41 66Q51 115 50 135L48 140Q44 194 39 220L39 225Q32 260 32 291L34 296Q34 328 21 355"/>
+  {nodes.map(([x,y,s],i)=><g transform={'translate('+x+' '+y+') scale('+s+' 1)'}>
+    <g class="sprig" style={'--leaf:'+(3-i)}>
+      <path d="M-7 -2Q2 -4 8 1L0 0Q22 -12 38 -53Q26 -16 5 -1L7 3Z"/>
+      <path d="M6 -4Q14 -30 32 -41Q17 -25 6 -4M15 -12Q23 -25 36 -14Q29 -15 15 -12M23 -21Q25 -38 18 -57Q30 -45 23 -21"/>
+      <path d="M-1 -1Q-18 -12 -20 -33Q-17 -17 -11 -13Q-21 -14 -28 -24Q-16 -23 -8 -9Z"/>
+    </g>
+  </g>)}
+</svg>
+<style>
+  .reed {display:none}
+  @media(min-width:990px) {
+    .reed {
+      display:block; position:absolute;left:max(-6vw,-107px);bottom:12%;
+      width:min(5vw,82px);height:76%;pointer-events:none;
+      opacity:.41; transform-origin:50% 95%;
+    }
+    .flip {left:auto;right:max(-6vw,-107px);scale:-1 1}
+  }
+  @media(prefers-reduced-motion:no-preference) {
+    .reed {animation:sway 7s ease-in-out infinite alternate}
+    @supports (animation-timeline:view()) {
+      .reed {
+        animation:grow linear both, sway 7s ease-in-out infinite alternate;
+        animation-timeline:view(),auto;
+        animation-range:entry 0% cover 45%,normal;
+      }
+    }
+    .sprig {animation:unfold .8s calc(var(--leaf)*.14s) both}
+  }
+  @keyframes grow {from{clip-path:inset(100% 0 0)}to{clip-path:inset(0)}}
+  @keyframes unfold {from{transform:scale(0)}to{transform:scale(1)}}
+  @keyframes sway {from{rotate:-2deg}to{rotate:3deg}}
+</style>
