@@ -3,9 +3,9 @@ import { url } from '../paths';
 import Shell from '../components/Shell.astro';
 import { frontmatter as profile } from '../../profile.md';
 import { frontmatter as cv, Content } from '../../cv.md';
-import { published, sectionOf, label } from '../library';
+import { published, sectionOf, label, newestPublicationFirst } from '../library';
 const entries = await published();
-const papers = entries.filter(entry=>sectionOf(entry)==='research' && !entry.data.sample);
+const papers = entries.filter(entry=>sectionOf(entry)==='research' && !entry.data.sample).sort(newestPublicationFirst);
 const groups = [{title:'Experience', items:cv.experience}, {title:'Education', items:cv.education}];
 type Position = {role:string; place:string; dates:string; detail:string};
 ---

@@ -1,5 +1,6 @@
 ---
 role: AI Researcher & Engineer
+academicRole: PhD Candidate
 line: Somewhere between mathematics, machines and the pursuit of understanding.
 github: https://github.com/mehdiz5
 scholar: https://scholar.google.com/citations?user=9BigTpwAAAAJ&hl=en

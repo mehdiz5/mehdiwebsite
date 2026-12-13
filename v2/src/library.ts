@@ -22,6 +22,13 @@ export async function published() {
     || (b.data.date?.getTime() ?? 0) - (a.data.date?.getTime() ?? 0)
     || a.id.localeCompare(b.id));
 }
+// ISO dates sort alongside year-only publications without inventing a month or day.
+function publicationDate({data}: Entry) {
+  return data.date?.toISOString() ?? data.label?.match(/\b\d{4}$/)?.[0] ?? '';
+}
+export function newestPublicationFirst(a: Entry,b: Entry) {
+  return publicationDate(b).localeCompare(publicationDate(a));
+}
 export function label(entry: Entry) {
   const {label,category,date} = entry.data;
   const folder = entry.id.split('/')[1];

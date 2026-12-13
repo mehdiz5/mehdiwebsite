@@ -27,7 +27,7 @@ const gestures = [
   <BrushRing intro />
   <div class="hero">
     <div class="identity">
-      <p class="meta role">{profile.role}</p>
+      <p class="meta role"><span>{profile.role} <span class="academic-role">· {profile.academicRole}</span></span></p>
       <h1>Mehdi Zakaria<br/>Adjal</h1>
       <p class="line">{profile.line}</p>
       <div class="actions">
@@ -35,6 +35,7 @@ const gestures = [
         <div class="profiles">
           <a href={profile.github}>GitHub <Icon name="up" size={14}/></a>
           <a href={profile.scholar}>Google Scholar <Icon name="up" size={14}/></a>
+          <a href={profile.linkedin}>LinkedIn <Icon name="up" size={14}/></a>
           <a href={url('/cv/')}>CV <Icon name="arrow" size={15}/></a>
         </div>
       </div>
@@ -152,7 +153,8 @@ const gestures = [
 </script>
 <style>
   .hero { display:grid; grid-template-columns: 1.05fr 1fr; align-items:center; min-height:clamp(600px,77svh,840px); padding:clamp(54px,5.3vw,94px) 0; }
-  .identity { padding-left:2.2vw }
+  .identity { width:100%; padding-left:2.2vw; container-type:inline-size }
+  .academic-role {white-space:nowrap}
   .role {display:flex; align-items:center; gap:17px; color:var(--fg); letter-spacing:.14em; font-size:clamp(11px,.87vw,14px)}
   .role::before {content:''; width:37px; height:1px; background:currentColor}
   h1 { font-size:clamp(60px,6.82vw,113px); margin:.38em 0 .28em -.045em; line-height:.98; letter-spacing:-.026em; font-weight:430; white-space:nowrap }
@@ -160,13 +162,13 @@ const gestures = [
   .actions,.profiles,.profiles a {display:flex;align-items:center}
   .actions {flex-wrap:wrap;gap:10px 23px;margin-top:clamp(27px,3vw,48px)}
   .explore {display:inline-flex;align-items:center;gap:11px;font-size:15px;font-weight:550}
-  .profiles {gap:19px;font-size:14px;font-weight:500}
+  .profiles {gap:16px;font-size:14px;font-weight:500;flex-wrap:wrap}
   .profiles::before {content:"";height:20px;border-left:1px solid var(--rule)}
   .profiles a {gap:3px;padding-block:10px}
   .profiles a:hover {text-decoration:underline;text-underline-offset:4px}
   .profiles a :global(svg) {transition:translate .22s}
   .profiles a:is(:hover,:focus-visible) :global(svg) {translate:2px -2px}
-  @media(max-width:1170px) {
+  @container (max-width:560px) {
     .actions {flex-direction:column;align-items:flex-start}
     .profiles::before {display:none}
   }
@@ -247,7 +249,7 @@ const gestures = [
     .role::before {width:26px}
     .line {font-size:clamp(19px,4.7vw,24px); max-width:19em}
     .actions {margin-top:20px;gap:5px}
-    .profiles {gap:18px;font-size:13px}
+    .profiles {gap:0 clamp(8px,3.4vw,18px);font-size:13px}
     .explore {font-size:14px;gap:10px}
     .explore span {width:34px; height:34px}
     .study {width:min(100%,425px)}
@@ -255,6 +257,16 @@ const gestures = [
     .shelf {padding:29px 0 52px}
     .section-heading {margin-bottom:18px}
     .section-heading a {font-size:12px; gap:5px}
+  }
+  @container (max-width:390px) {
+    .role {letter-spacing:.065em;gap:10px}
+    .role::before {width:24px}
+    .profiles {font-size:13px;gap:0 12px}
+  }
+  @container (max-width:335px) {
+    .role {letter-spacing:.04em}
+    .role::before {display:none}
+    .profiles {font-size:12px;gap:0 8px}
   }
   :global(.playing) #art {z-index:12; animation:settle 5s both; pointer-events:none}
   :global(.playing) .ink {transform:none!important}

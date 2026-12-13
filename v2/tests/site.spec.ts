@@ -169,15 +169,16 @@ test('the seal links home from both ends of the page', async ({page}) => {
   await expect(page).toHaveURL('/');
 });
 
-test('selected work matches the research page and labels the workshop', async ({page}) => {
-  for (const route of ['/#research','/research/']) {
-    await page.goto(route);
-    const links = page.locator('main .rows a');
-    await expect(links.nth(0)).toHaveAttribute('href','/research/rave/');
-    await expect(links.nth(0)).toContainText('NeurIPS Workshop');
-    await expect(links.nth(1)).toHaveAttribute('href','/research/hhnet/');
-    await expect(links.nth(1)).toContainText('ECIR');
-  }
+test('homepage features selected papers while Research and CV use publication dates', async ({page}) => {
+  await page.goto('/#research');
+  const links = page.locator('#research .rows a');
+  await expect(links.nth(0)).toHaveAttribute('href','/research/rave/');
+  await expect(links.nth(1)).toHaveAttribute('href','/research/hhnet/');
+  const order = [/ICML Workshop/,/NeurIPS Workshop/,/ECIR/,/WEBIST/,/Preprint/];
+  await page.goto('/research/');
+  await expect(page.locator('main .rows .meta')).toHaveText(order);
+  await page.goto('/cv/');
+  await expect(page.locator('.paper .when')).toHaveText(order);
 });
 
 test('scroll paints a divider without blocking reading or reduced motion', async ({page}) => {
@@ -272,9 +273,11 @@ test('homepage profile links, signature and downloadable CV', async ({page})=>{
   await expect(page.locator('.hero [lang="ar"], .section-heading [lang="ar"]')).toHaveCount(0);
   await expect(page.locator('#art .shamsa')).toBeVisible();
   const links = page.locator('.profiles a');
+  await expect(page.locator('.hero .role')).toContainText('AI Researcher & Engineer · PhD Candidate');
   await expect(links.nth(0)).toHaveAttribute('href','https://github.com/mehdiz5');
   await expect(links.nth(1)).toHaveAttribute('href',/^https:\/\/scholar\.google\.com\/citations\?user=9BigTpwAAAAJ/);
-  await links.nth(2).click();
+  await expect(links.nth(2)).toHaveAttribute('href','https://www.linkedin.com/in/adjal-mehdi-zakaria-a40a39223/');
+  await links.nth(3).click();
   await expect(page).toHaveURL(/\/cv\/$/);
   await expect(page.locator('.sheet')).toHaveCount(2);
   await expect(page.locator('.cv')).toContainText('CombiLatent');
