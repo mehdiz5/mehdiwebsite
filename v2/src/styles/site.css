@@ -8,12 +8,12 @@
   font-family:var(--sans); background:var(--bg); color:var(--fg);
 }
 :root[data-theme=dark] {
-  color-scheme:dark;
+  color-scheme:only dark;
   --bg:#161816; --fg:#fff; --secondary:#c1c4be; --rule:#454743; --soft:#777a74; --ink:invert(1); --blend:screen; --gold:#dfb469;
 }
 @media(prefers-color-scheme:dark) {
   :root:not([data-theme]) {
-    color-scheme:dark;
+    color-scheme:only dark;
     --bg:#161816; --fg:#fff; --secondary:#c1c4be; --rule:#454743; --soft:#777a74; --ink:invert(1); --blend:screen; --gold:#dfb469;
   }
 }

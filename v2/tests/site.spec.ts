@@ -66,6 +66,52 @@ test('theme selection is independent of the browser chrome color scheme',async (
   await expect(page.locator('html')).toHaveAttribute('data-theme','light');
 });
 
+test('dark browser preference yields to explicit choices across tabs and history',async ({page,context})=>{
+  const other=await context.newPage();
+  for(const tab of [page,other]) {
+    await tab.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
+    await tab.goto(tab===page?'/research/':'/courses/');
+    await expect(tab.locator('#theme')).toHaveAttribute('aria-pressed','true');
+  }
+  await page.locator('#theme .sun').click();
+  await expect(other.locator('html')).toHaveCSS('background-color','rgb(255, 255, 255)');
+  await expect(other.locator('#theme')).toHaveAttribute('aria-pressed','false');
+  await other.locator('#theme').press('Enter');
+  await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
+  await page.goto('/cv/');
+  await page.locator('#theme').click();
+  await page.goBack();
+  await expect(page.locator('html')).toHaveAttribute('data-theme','light');
+  // A cached document can miss storage events while it is frozen.
+  await page.evaluate(()=>{
+    localStorage.setItem('mza:theme','dark');
+    window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));
+  });
+  await expect(page.locator('#theme .sun')).toBeVisible();
+  await expect(page.locator('html')).toHaveCSS('background-color','rgb(22, 24, 22)');
+});
+
+test('system changes apply until a choice is saved, including when storage is blocked',async({page})=>{
+  await page.emulateMedia({colorScheme:'light'});
+  await page.goto('/about/');
+  await page.emulateMedia({colorScheme:'dark'});
+  await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
+  expect(await page.evaluate(()=>localStorage.getItem('mza:theme'))).toBeNull();
+  await page.locator('#theme').click();
+  await page.emulateMedia({colorScheme:'light'});
+  await page.emulateMedia({colorScheme:'dark'});
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme','light');
+  await page.addInitScript(()=>Object.defineProperty(window,'localStorage',{get(){throw new Error('Storage unavailable')}}));
+  await page.goto('/courses/');
+  await expect(page.locator('#theme .sun')).toBeVisible();
+  await page.locator('#theme').click();
+  await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
+  await expect(page.locator('#theme .moon')).toBeVisible();
+  await page.locator('#theme').click();
+  await expect(page.locator('#theme .sun')).toBeVisible();
+});
+
 test('intro, replay, skip, fragment and reduced motion',async ({page}) => {
   await page.goto('/#research');
   await expect(page.locator('#skip-intro')).toBeHidden();
