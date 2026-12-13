@@ -1,0 +1,136 @@
+---
+import '@fontsource-variable/dm-sans';
+import '@fontsource-variable/newsreader/standard.css';
+import '@fontsource-variable/newsreader/standard-italic.css';
+import '@fontsource/ibm-plex-mono/latin-400.css';
+import '@fontsource-variable/noto-naskh-arabic';
+import '../styles/site.css';
+import Icon from './Icon.astro';
+import { keys, sections, published, sectionOf, label } from '../library';
+const { title, description = 'Research, projects and writing by Mehdi Zakaria Adjal, AI researcher and engineer.' } = Astro.props;
+const home = Astro.url.pathname === '/';
+const pages = [...keys.map(key => ({ name:sections[key], url:'/'+key+'/' })), { name:'About', url:'/about/' }];
+const entries = await published();
+---
+<!doctype html>
+<html lang="en" data-home={home ? 'yes' : 'no'}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="/favicon.svg" />
+    <title>{title ? title+' — ' : ''}Mehdi Zakaria Adjal{home && ' — AI Researcher & Engineer'}</title>
+    <script is:inline>
+      (() => {
+        const root = document.documentElement;
+        root.classList.add('js');
+        try {
+          const theme = localStorage.getItem('mza:theme');
+          if (theme === 'light' || theme === 'dark') root.dataset.theme = theme;
+          if (root.dataset.home === 'yes' && !location.hash && !localStorage.getItem('mza:seen')
+            && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            localStorage.setItem('mza:seen','yes');
+            root.classList.add('playing');
+            window.introTimer = setTimeout(() => root.classList.remove('playing'), 3400);
+          }
+        } catch {}
+      })();
+    </script>
+  </head>
+  <body>
+    {home && <button id="skip-intro">Skip intro <Icon name="arrow" size={16}/></button>}
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="frame">
+      <a class="brand" href="/" aria-label="MZA — Mehdi Zakaria Adjal, home">MZA</a>
+      <nav id="navigation" aria-label="Main">
+        {pages.map(page => <a href={page.url} aria-current={Astro.url.pathname.startsWith(page.url) ? 'page' : undefined}>{page.name}</a>)}
+      </nav>
+      <div class="utilities">
+        <button id="find" aria-label="Search" aria-keyshortcuts="Control+k Meta+k" title="Search (Ctrl or ⌘ K)"><Icon name="search" size={22}/></button>
+        <button id="theme" aria-label="Toggle color theme" title="Toggle color theme"><Icon name="moon" size={21}/><Icon name="sun" size={21}/></button>
+        <button id="menu" aria-controls="navigation" aria-expanded="false" aria-label="Menu"><Icon name="menu" size={23}/><Icon name="close"/></button>
+      </div>
+    </header>
+    <main class="frame" id="main" tabindex="-1"><slot /></main>
+    <footer class="frame">
+      <span>© {new Date().getFullYear()} Mehdi Zakaria Adjal</span>
+      <a href="https://github.com/mehdiz5">GitHub <Icon name="up" size={15}/></a>
+      <a href="https://scholar.google.com/citations?user=9BigTpwAAAAJ&hl=en">Google Scholar <Icon name="up" size={15}/></a>
+    </footer>
+    <dialog aria-labelledby="search-title">
+      <form method="dialog"><label id="search-title" for="query">Search the site</label><button aria-label="Close search"><Icon name="close"/></button></form>
+      <input id="query" type="search" autofocus placeholder="Search titles, topics and sections" />
+      <p id="count" role="status"></p>
+      <div id="results">
+        {pages.map(page => <a href={page.url}>{page.name}</a>)}
+        {entries.map(entry => <a href={'/'+entry.id+'/'} data-extra={[entry.data.tags.join(' '), label(entry), entry.data.description].join(' ')}>
+          <span lang={entry.data.lang} dir="auto">{entry.data.title}</span>
+          <small>{entry.data.sample && 'Sample · '}{sections[sectionOf(entry)]}</small>
+        </a>)}
+      </div>
+    </dialog>
+    <script>
+      const menu = document.querySelector<HTMLButtonElement>('#menu')!;
+      const nav = document.querySelector('nav')!;
+      const theme = document.querySelector<HTMLButtonElement>('#theme')!;
+      const root = document.documentElement;
+      const search = document.querySelector('dialog')!;
+      const query = document.querySelector<HTMLInputElement>('#query')!;
+      const links = [...document.querySelectorAll<HTMLAnchorElement>('#results a')];
+      function hideMenu() {
+        menu.setAttribute('aria-expanded','false');
+        nav.classList.remove('expanded');
+      }
+      menu.onclick = () => {
+        if(nav.classList.contains('expanded')) return hideMenu();
+        nav.classList.add('expanded');
+        menu.setAttribute('aria-expanded','true');
+        nav.querySelector('a')?.focus();
+      };
+      for (const event of ['click','focusin']) {
+        document.addEventListener(event, e => {
+          if (!(e.target as Element).closest('header')) hideMenu();
+        });
+      }
+      theme.onclick = () => {
+        const next = getComputedStyle(root).colorScheme === 'dark' ? 'light' : 'dark';
+        root.dataset.theme = next;
+        try { localStorage.setItem('mza:theme',next); } catch {}
+      };
+      function filter() {
+        const term = query.value.trim().toLowerCase();
+        let count = 0;
+        for (const link of links) {
+          link.hidden = !(link.textContent+' '+(link.dataset.extra || '')).toLowerCase().includes(term);
+          if (!link.hidden) count++;
+        }
+        document.querySelector('#count')!.textContent = count ? count+' result'+(count===1?'':'s') : 'No matches. Try another title or topic.';
+      }
+      function openSearch() {
+        hideMenu();
+        query.value = '';
+        filter();
+        search.showModal();
+        query.focus();
+      }
+      query.oninput = filter;
+      query.onkeydown = event => {
+        if(event.key === 'Enter') links.find(link => !link.hidden)?.click();
+      };
+      search.onclick = e => {
+        const rect = search.getBoundingClientRect();
+        if (e.target === search && (e.clientX < rect.left || e.clientX > rect.right
+          || e.clientY < rect.top || e.clientY > rect.bottom)) search.close();
+      };
+      document.querySelector<HTMLButtonElement>('#find')!.onclick = openSearch;
+      document.addEventListener('keydown', e => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          openSearch();
+        }
+        if(e.key === 'Escape' && nav.classList.contains('expanded')) { hideMenu(); menu.focus(); }
+      });
+    </script>
+  </body>
+</html>

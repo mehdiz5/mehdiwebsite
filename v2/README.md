@@ -1,0 +1,79 @@
+# Mehdi Zakaria Adjal · Astro prototype
+
+This directory is the complete local Milestone 1 site on `redesign/v2`. Production still uses Hugo. Pushing this branch does **not** publish Astro. Keep the two sites separate until launch is approved.
+
+## Preview on this computer
+
+In PowerShell, from the repository root on `redesign/v2`, run
+
+```powershell
+Set-Location v2
+npm.cmd run dev -- --host 127.0.0.1 --port 4321
+```
+
+Open [the homepage](http://127.0.0.1:4321/). Save a Markdown file to see changes locally. Stop the server with Ctrl+C. On a fresh checkout, first install dependencies with `npm.cmd ci` inside `v2`. The tested Node version is 24.18.0.
+
+The first homepage visit draws the name. Use **Replay intro** to see it again or **Skip intro** or Escape to leave early. Reduced motion disables the sequence. Deep links open directly. The theme follows the OS until you use the sun or moon. Ctrl+K or Cmd+K searches titles, sections, labels, descriptions and tags. Enter opens the first match.
+
+## Write a page
+
+Create a UTF-8 Markdown file such as `content/writing/ai/attention.md` under this directory. Use a short lowercase filename with hyphens. Only the title is required.
+
+```markdown
+---
+title: "What does attention measure?"
+date: 2026-12-13
+tags: [Transformers, Attention]
+draft: true
+---
+
+Write the opening paragraph here.
+
+## An example
+
+Continue with ordinary Markdown.
+```
+
+Remove `draft: true` to include the page in the local preview and static build. Drafts are excluded even in preview. Only add content to Git that you are willing to share with the repository’s readers. A draft flag does not make a file private.
+
+| Location under v2 | Purpose |
+| --- | --- |
+| `profile.md` | Edit the homepage role and italic line at the top. The body is the About page. An optional `portrait: /portrait.jpg` uses `public/portrait.jpg` on About. |
+| `content/research/` | One paper per file. See `hhnet.md` for a venue label, authors, abstract and link. |
+| `content/projects/` | Project descriptions and links. |
+| `content/writing/ai/`, `content/writing/sociology/` | Writing categories inferred from the directory. |
+| `content/courses/<course>/` | Individual pages. Prefix chapter filenames with 01, 02 and so on. Full course navigation comes later. |
+| `content/knowledge/<topic>/` | Nested notes. See `mathematics/cosine-similarity.md` and the Arabic draft `mathematics/vectors.md`. |
+
+An entry gets a URL from its path, e.g. `/writing/ai/attention/`. Moving or renaming it may change the URL. Link to other pages using their site paths. Headings in the body start at `##`. Optional fields are `description`, `date`, `tags`, `label`, `category`, `lang` (en, fr or ar), `sample` and `draft`. Use `lang: ar` for a right-to-left article. The interface stays in English. A label overrides the inferred category or year.
+
+The five section lists and search entries update from the files. Each homepage section shows up to two entries. Samples follow real entries. Within each group the most recent date comes first, then the path. The sociology essay, course and knowledge demonstration are marked as samples. The prototype includes selected Hugo material, with the original essay title typo corrected and the heading levels adjusted.
+
+## Developer checks
+
+From `v2`, use the lockfile. The preview server and tests run on loopback.
+
+```powershell
+npm.cmd ci
+npx.cmd playwright install chromium --only-shell
+npm.cmd run build
+npm.cmd test
+npm.cmd run preview -- --host 127.0.0.1
+```
+
+The tests use their own preview on port 4337. Screenshots are in ignored `test-results/`. The build goes to `v2/dist/`. No Hugo or Quarto install is required.
+
+The original brush artwork is a provisional interpretation of مهدي. Pressure curves in `scripts/ink.mjs` are rendered offline with Chromium Canvas into three transparent WebP layers. Rebuild them only when changing the art with `node scripts/ink.mjs`. The SVG masks in `src/pages/index.astro` follow those curves. Newsreader, DM Sans, IBM Plex Mono and Noto Naskh Arabic are self-hosted with their licenses in `public/licenses/`.
+
+## Review record
+
+The static build produced 16 pages. Nine Playwright tests passed in headless Chromium on Windows. They cover light and dark desktop and mobile views, OS theme and toggle persistence, intro, replay, keyboard skip, reduced motion, direct links, search, menu, tablet touch emulation, no-JavaScript reading and 320px overflow on the generated routes. Homepage axe checks used WCAG 2.0 and 2.1 A/AA tags. The Arabic draft was absent from generated HTML. This does not establish full WCAG conformance or real-device and cross-browser coverage.
+
+Review the Arabic signature and seal, pacing, type, homepage line and sample material. The Hugo experience page gives two different PhD start dates. Current status, affiliation, CV and contact details need confirmation before launch.
+
+## Migration boundary
+
+- This prototype supports Markdown. Planned work includes MDX, Quarto, notebooks, math and references, course navigation, backlinks, graph, full-text search, redirects and approved automatic publishing. No new deployment workflow is active.
+- The Hugo configuration points to `mehdiadjal.com`. The local `origin/gh-pages` snapshot has `mehdiadjal.site` in CNAME. Verify the intended domain and live Pages settings before launch. No domain changes were made.
+- Preserve `/projects/`. Map `/experience/` to About, `/papers/` to Research, and `/papers/{hhnet,beamwalk,meta}/` to the matching research slugs. Review `/papers/research/` separately for the manuscripts. Map `/blog/` to Writing and retain both `/blog/guide-pytorch/` and `/blog/how-to-structure-dl-research-project/` as aliases for the essay. Audit the old blog placeholder, pagination, feeds, tags and categories at migration.
+- The Hugo workflow on main publishes to gh-pages. The PaperMod submodule was uninitialized locally. The prototype does not depend on it. Do not publish the prototype build or remove its noindex directive before approval.

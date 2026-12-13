@@ -1,0 +1,15 @@
+---
+import Icon from './Icon.astro';
+import { label, type Entry } from '../library';
+interface Props { entries: Entry[] }
+const { entries } = Astro.props;
+---
+<ul class="rows">
+  {entries.map(entry => <li>
+    <a href={'/'+entry.id+'/'}>
+      <span class="meta">{entry.data.sample && 'Sample · '}{label(entry)}</span>
+      <span class="entry" lang={entry.data.lang} dir="auto">{entry.data.title}{entry.data.description && <small>{entry.data.description}</small>}</span>
+      <Icon name="arrow" size={24}/>
+    </a>
+  </li>)}
+</ul>
