@@ -7,6 +7,7 @@ export function getStaticPaths() {
 }
 const section = Astro.params.section as Section;
 const entries = (await published()).filter(item => sectionOf(item)===section);
+if (section==='courses') entries.sort((a,b)=>a.id.localeCompare(b.id,'en',{numeric:true}));
 ---
 <Shell title={sections[section]}>
   <section class="listing">

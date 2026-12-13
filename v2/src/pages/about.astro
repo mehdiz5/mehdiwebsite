@@ -1,12 +1,13 @@
 ---
+import { url } from '../paths';
 import Shell from '../components/Shell.astro';
 import { Content, frontmatter } from '../../profile.md';
 ---
 <Shell title="About">
   <article class="reading">
     <h1>About</h1>
-    <p style="margin-bottom:2rem"><a href="/cv/">Curriculum vitae →</a></p>
-    {frontmatter.portrait && <img src={frontmatter.portrait} width="160" height="160" alt="Mehdi Zakaria Adjal" />}
+    <p style="margin-bottom:2rem"><a href={url('/cv/')}>Curriculum vitae →</a></p>
+    {frontmatter.portrait && <img src={url(frontmatter.portrait)} width="160" height="160" alt="Mehdi Zakaria Adjal" />}
     <div class="prose"><Content /></div>
   </article>
 </Shell>

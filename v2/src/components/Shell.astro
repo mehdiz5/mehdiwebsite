@@ -1,4 +1,5 @@
 ---
+import { url } from '../paths';
 import '@fontsource-variable/dm-sans';
 import '@fontsource-variable/newsreader/standard.css';
 import '@fontsource-variable/newsreader/standard-italic.css';
@@ -10,7 +11,7 @@ import { frontmatter as profile } from '../../profile.md';
 import Brand from './Brand.astro';
 import { keys, sections, published, sectionOf, label } from '../library';
 const { title, description = 'Research, projects and writing by Mehdi Zakaria Adjal, AI researcher and engineer.' } = Astro.props;
-const home = Astro.url.pathname === '/';
+const home = Astro.url.pathname === url('/');
 const pages = [...keys.map(key => ({ name:sections[key], url:'/'+key+'/' })), { name:'About', url:'/about/' }];
 const entries = await published();
 ---
@@ -20,8 +21,8 @@ const entries = await published();
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
-    <meta name="robots" content="noindex" />
-    <link rel="icon" href="/favicon.svg" />
+    {Astro.site ? <link rel="canonical" href={new URL(Astro.url.pathname,Astro.site)} /> : <meta name="robots" content="noindex" />}
+    <link rel="icon" href={url('/favicon.svg')} />
     <title>{title ? title+' — ' : ''}Mehdi Zakaria Adjal{home && ' — AI Researcher & Engineer'}</title>
     <script is:inline>
       (() => {
@@ -46,7 +47,7 @@ const entries = await published();
     <header class="frame">
       <Brand />
       <nav id="navigation" aria-label="Main">
-        {pages.map(page => <a href={page.url} aria-current={Astro.url.pathname.startsWith(page.url) ? 'page' : undefined}>{page.name}</a>)}
+        {pages.map(page => <a href={url(page.url)} aria-current={Astro.url.pathname.startsWith(url(page.url)) ? 'page' : undefined}>{page.name}</a>)}
       </nav>
       <div class="utilities">
         <button id="find" aria-label="Search" aria-keyshortcuts="Control+k Meta+k" title="Search (Ctrl or ⌘ K)"><Icon name="search" size={22}/></button>
@@ -60,16 +61,16 @@ const entries = await published();
       <span>© {new Date().getFullYear()} Mehdi Zakaria Adjal</span>
       <a href={profile.github}>GitHub <Icon name="up" size={15}/></a>
       <a href={profile.scholar}>Google Scholar <Icon name="up" size={15}/></a>
-      <a href="/cv/">CV <Icon name="arrow" size={15}/></a>
+      <a href={url('/cv/')}>CV <Icon name="arrow" size={15}/></a>
     </footer>
     <dialog aria-labelledby="search-title">
       <form method="dialog"><label id="search-title" for="query">Search the site</label><button aria-label="Close search"><Icon name="close"/></button></form>
       <input id="query" type="search" autofocus placeholder="Search titles, topics and sections" />
       <p id="count" role="status"></p>
       <div id="results">
-        <a href="/cv/">Curriculum vitae (CV)</a>
-        {pages.map(page => <a href={page.url}>{page.name}</a>)}
-        {entries.map(entry => <a href={'/'+entry.id+'/'} data-extra={[entry.data.tags.join(' '), label(entry), entry.data.description].join(' ')}>
+        <a href={url('/cv/')}>Curriculum vitae (CV)</a>
+        {pages.map(page => <a href={url(page.url)}>{page.name}</a>)}
+        {entries.map(entry => <a href={url('/'+entry.id+'/')} data-extra={[entry.data.tags.join(' '), label(entry), entry.data.description].join(' ')}>
           <span lang={entry.data.lang} dir="auto">{entry.data.title}</span>
           <small>{entry.data.sample && 'Sample · '}{sections[sectionOf(entry)]}</small>
         </a>)}

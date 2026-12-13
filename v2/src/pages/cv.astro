@@ -1,4 +1,5 @@
 ---
+import { url } from '../paths';
 import Shell from '../components/Shell.astro';
 import { frontmatter as profile } from '../../profile.md';
 import { frontmatter as cv, Content } from '../../cv.md';
@@ -11,11 +12,11 @@ type Position = {role:string; place:string; dates:string; detail:string};
 <Shell title="Curriculum vitae" description={cv.focus}>
   <article class="cv">
     <div class="cv-nav">
-      <a href="/about/">← About</a>
-      <a href="/Mehdi-Zakaria-Adjal-CV.pdf" download>Download PDF ↓</a>
+      <a href={url('/about/')}>← About</a>
+      <a href={url('/Mehdi-Zakaria-Adjal-CV.pdf')} download>Download PDF ↓</a>
     </div>
     <div class="sheet">
-      <div class="folio"><img src="/favicon.svg" width="27" height="27" alt=""/>Curriculum vitae <b>Experience &amp; education</b></div>
+      <div class="folio"><img src={url('/favicon.svg')} width="27" height="27" alt=""/>Curriculum vitae <b>Experience &amp; education</b></div>
       <h1>Mehdi Zakaria Adjal</h1>
       <p class="position">{profile.role} · {cv.position}</p>
       <div class="contact">
@@ -34,7 +35,7 @@ type Position = {role:string; place:string; dates:string; detail:string};
       </section>)}
     </div>
     <div class="sheet">
-      <div class="folio"><img src="/favicon.svg" width="27" height="27" alt=""/>Mehdi Zakaria Adjal <b>Research &amp; projects</b></div>
+      <div class="folio"><img src={url('/favicon.svg')} width="27" height="27" alt=""/>Mehdi Zakaria Adjal <b>Research &amp; projects</b></div>
       <section class="pubs">
         <h2>Publications and preprints</h2>
         {papers.map(({data},i)=><div class="paper">

@@ -2,25 +2,109 @@
 import { render } from 'astro:content';
 import Shell from '../components/Shell.astro';
 import { published, sectionOf, sections, label } from '../library';
+import { url } from '../paths';
+import '../styles/reader.css';
 export async function getStaticPaths() {
   return (await published()).map(entry => ({params:{id:entry.id},props:{entry}}));
 }
 const {entry} = Astro.props;
-const {Content} = await render(entry);
+const {Content,headings} = await render(entry);
 const section = sectionOf(entry);
-const {title,lang,description,sample,date,tags} = entry.data;
+const {title,lang,description,sample,date,tags,authors} = entry.data;
+const outline = headings.filter(h=>h.depth===2);
+const hasOutline = outline.length > 1;
+const minutes = Math.max(1,Math.ceil((entry.body?.trim().split(/\s+/).length ?? 0)/215));
+const course = section==='courses' ? (await published())
+  .filter(item=>item.id.slice(0,item.id.lastIndexOf('/'))===entry.id.slice(0,entry.id.lastIndexOf('/')))
+  .sort((a,b)=>a.id.localeCompare(b.id,'en',{numeric:true})) : [];
+const chapter = course.findIndex(item=>item.id===entry.id);
+const adjacent = [course[chapter-1],course[chapter+1]];
 ---
 <Shell title={title} description={description}>
-  <article class="reading">
-    <a href={'/'+section+'/'}>← {sections[section]}</a>
-    <p class="meta">{sample && 'Sample · '}{label(entry)}{date && section==='writing' && ' · '+date.toLocaleDateString('en-GB',{dateStyle:'long',timeZone:'UTC'})}</p>
-    <div lang={lang} dir={lang==='ar'?'rtl':'ltr'}>
-      <h1>{title}</h1>
-      <div class="prose">
-        {entry.data.authors && <p>{entry.data.authors}</p>}
-        <Content />
+  <article class:list={['lesson',{'outlined':hasOutline}]}>
+    <div class="lesson-top">
+      <a class="return" href={url('/'+section+'/')}>← {sections[section]}</a>
+      <div class="lesson-meta meta">
+        <span>{sample && 'Sample · '}{label(entry)}</span>
+        {chapter>=0 && <span>Chapter {String(chapter+1).padStart(2,'0')}</span>}
+        {date && section==='writing' && <time datetime={date.toISOString()}>{date.toLocaleDateString('en-GB',{dateStyle:'long',timeZone:'UTC'})}</time>}
+        {minutes>1 && section==='writing' && <span>{minutes} min read</span>}
       </div>
+      <h1 lang={lang} dir="auto">{title}</h1>
+      {authors && <p class="authors">{authors}</p>}
     </div>
-    {tags.length>0 && <p class="meta">{tags.join(' · ')}</p>}
+    {hasOutline && <aside aria-label="On this page" class="outline">
+      <details open>
+        <summary class="meta">On this page</summary>
+        <ol>
+          {outline.map(({slug,text})=><li><a href={'#'+slug}><span lang={lang} dir="auto">{text}</span></a></li>)}
+        </ol>
+      </details>
+    </aside>}
+    <div class="lesson-body">
+      <div class="prose" lang={lang} dir={lang==='ar'?'rtl':'ltr'}><Content /></div>
+      {tags.length>0 && <p class="topics meta">{tags.join(' · ')}</p>}
+      {course.length>1 && <div class="chapters">
+        {adjacent.map((item,i)=>item && <a rel={i?'next':'prev'} href={url('/'+item.id+'/')}>
+          <span class="meta">{i?'Next →':'← Previous'}</span>{item.data.title}
+        </a>)}
+      </div>}
+    </div>
   </article>
 </Shell>
+<script>
+  const details = document.querySelector<HTMLDetailsElement>('.outline details');
+  if (details) {
+    const narrow = matchMedia('(max-width: 1020px)');
+    function fitOutline() { if (details) details.open = !narrow.matches; }
+    fitOutline();
+    narrow.addEventListener('change',fitOutline);
+    const headings = [...document.querySelectorAll('.lesson h2[id]')];
+    const links = [...details.querySelectorAll('a')];
+    let active = -1;
+    function markSection() {
+      let index = 0;
+      headings.forEach((h,i)=>{ if (h.getBoundingClientRect().top < innerHeight*.28) index=i; });
+      if (innerHeight + scrollY >= document.documentElement.scrollHeight-2) index=headings.length-1;
+      if (active===index) return;
+      links[active]?.removeAttribute('aria-current');
+      links[index]?.setAttribute('aria-current','location');
+      active=index;
+    }
+    markSection();
+    addEventListener('scroll',markSection,{passive:true});
+    addEventListener('resize',markSection);
+  }
+  for (const pre of document.querySelectorAll('pre')) {
+    const code = pre.querySelector('code');
+    if (!code) continue;
+    const bar = document.createElement('div');
+    bar.className='code-bar';
+    bar.dir='ltr';
+    const lang = pre.dataset.language || 'text';
+    bar.textContent=lang==='plaintext' ? 'text' : lang;
+    pre.before(bar);
+    pre.tabIndex=0;
+    pre.setAttribute('role','region');
+    pre.setAttribute('aria-label',lang+' code');
+    const wrap = document.createElement('button');
+    wrap.type='button';
+    wrap.textContent='Wrap lines';
+    wrap.setAttribute('aria-pressed','false');
+    wrap.onclick=()=>wrap.setAttribute('aria-pressed',String(pre.classList.toggle('wrapped')));
+    bar.append(wrap);
+    if (!navigator.clipboard?.writeText) continue;
+    const button = document.createElement('button');
+    button.type='button';
+    button.textContent='Copy code';
+    button.setAttribute('aria-live','polite');
+    button.onclick=async ()=>{
+      try {
+        await navigator.clipboard.writeText(code.textContent ?? '');
+        button.textContent='Copied';
+      } catch { button.textContent='Select text to copy'; }
+      setTimeout(()=>button.textContent='Copy code',1800);
+    };
+    bar.append(button);
+  }
+</script>

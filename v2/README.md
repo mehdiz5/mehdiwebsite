@@ -1,10 +1,10 @@
-# Mehdi Zakaria Adjal · Astro prototype
+# Writing and maintaining the site
 
-This directory is the complete local Milestone 1 site on `redesign/v2`. Production still uses Hugo. Pushing this branch does **not** publish Astro. Keep the two sites separate until launch is approved.
+The [live site](https://mehdiz5.github.io/mehdiwebsite/) is built from this directory. Commit and push to `main` to publish. GitHub Actions generates the website, search listings and downloadable CV, verifies local links and deploys the result. If the build fails, check [the workflow log](https://github.com/mehdiz5/mehdiwebsite/actions/workflows/deploy.yml). The previous deployment stays online.
 
 ## Preview on this computer
 
-In PowerShell, from the repository root on `redesign/v2`, run
+In PowerShell, from the repository root on `main`, run
 
 ```powershell
 Set-Location v2
@@ -51,12 +51,29 @@ Remove `draft: true` to include the page in the local preview and static build. 
 | `content/research/` | One paper per file. See `hhnet.md` for a venue label, authors, abstract and link. |
 | `content/projects/` | Project descriptions and links. |
 | `content/writing/ai/`, `content/writing/sociology/` | Writing categories inferred from the directory. |
-| `content/courses/<course>/` | Individual pages. Prefix chapter filenames with 01, 02 and so on. Full course navigation comes later. |
+| `content/courses/<course>/` | Individual pages. Prefix chapter filenames with 01, 02 and so on. Previous and next links are generated within each course directory. |
 | `content/knowledge/<topic>/` | Nested notes. See `mathematics/cosine-similarity.md` and the Arabic draft `mathematics/vectors.md`. |
 
 An entry gets a URL from its path, e.g. `/writing/ai/attention/`. Moving or renaming it may change the URL. Link to other pages using their site paths. Headings in the body start at `##`. Optional fields are `description`, `date`, `tags`, `label`, `category`, `lang` (en, fr or ar), `sample` and `draft`. Use `lang: ar` for a right-to-left article. The interface stays in English. A label overrides the inferred category or year.
 
-The five section lists and search entries update from the files. Each homepage section shows up to two entries. Samples follow real entries. Set an optional nonnegative integer `priority` to feature work. Higher numbers appear first within each group. RAVE uses 20 and HHNet uses 10. The default is 0. Ties use the most recent date, then the path. The sociology essay, course and knowledge demonstration are marked as samples. The prototype includes selected Hugo material, with the original essay title typo corrected and the heading levels adjusted.
+The five section lists and search entries update from the files. Each homepage section shows up to two entries. Samples follow real entries. Set an optional nonnegative integer `priority` to feature work. Higher numbers appear first within each group. RAVE uses 20 and HHNet uses 10. The default is 0. Ties use the most recent date, then the path. The sociology essay, course and knowledge demonstration are marked as samples. The site includes selected Hugo material, with the original essay title typo corrected and the heading levels adjusted.
+
+## Technical writing
+
+Two or more `##` headings generate a numbered outline. Use `###` for subsections. Use a fenced code block with its language after the opening backticks. Code supports syntax highlighting, line wrapping and copying. A block quote makes a short aside.
+
+````markdown
+## Try it
+
+```python
+from math import hypot
+print(hypot(3, 4))
+```
+
+> What happens when both coordinates double?
+````
+
+See [the cosine similarity note](content/knowledge/mathematics/cosine-similarity.md) and [the linear probe lesson](content/courses/representation-learning/01-linear-probe.md). Use paths like `/research/rave/` in Markdown. The build adds the Pages project prefix.
 
 ## Update the CV
 
@@ -78,19 +95,12 @@ npm.cmd run preview -- --host 127.0.0.1
 
 The tests use their own preview on port 4337. Screenshots are in ignored `test-results/`. The build goes to `v2/dist/`. No Hugo or Quarto install is required.
 
-The original brush artwork is a provisional interpretation of مهدي. Pressure curves in `scripts/ink.mjs` are rendered offline with Chromium Canvas into three transparent WebP layers for the signature, a fourth for the opening circle and a fifth for the scroll accents. The header and footer use the original red seal from `public/favicon.svg`. Rebuild them only when changing the art with `node scripts/ink.mjs`. The SVG masks in `src/pages/index.astro` follow those curves. Newsreader, DM Sans, IBM Plex Mono and Noto Naskh Arabic are self-hosted with their licenses in `public/licenses/`.
+The original brush artwork is a provisional interpretation of مهدي. Pressure curves in `scripts/ink.mjs` are rendered offline with Chromium Canvas into three transparent WebP layers for the signature, a fourth for the opening circle and a fifth for the scroll accents. The header and footer use the original red seal from `public/favicon.svg`. Rebuild them only when changing the art with `node scripts/ink.mjs`. The SVG masks in `src/pages/index.astro` follow those curves. Newsreader, DM Sans, IBM Plex Mono, Source Serif 4, JetBrains Mono and Noto Naskh Arabic are self-hosted with their licenses in `public/licenses/`.
 
-## Review record
+## Publishing details
 
-The static build produced 22 pages and a two-page CV. Fifteen Playwright tests passed in headless Chromium on Windows. They cover light and dark desktop and mobile views, OS theme, repeated theme switches, browser color-scheme overrides and toggle persistence, intro, replay, keyboard skip, reduced motion, direct links, search, menu, tablet touch emulation, no-JavaScript reading the profile links, a CV download and 320px overflow on the generated routes. Homepage axe checks used WCAG 2.0 and 2.1 A/AA tags. The Arabic draft was absent from generated HTML. This does not establish full WCAG conformance or real-device and cross-browser coverage.
+GitHub Actions runs the production build with `PAGES_BUILD=true`. This sets the canonical origin and project path. Run `node scripts/check-pages.mjs` from this directory after that build to check rendered links. The regular local build uses the root path. The Astro configuration keeps redirects for the previous blog, papers, experience and archive pages. The former Hugo site and static output remain on the remote branches `old` and `old-pages`.
 
-The original signature and seal are retained. Review the opening sequence, scroll timing, homepage line and sample material. The Hugo experience page gives two different PhD start dates. The CV uses year-only dates where records differ. Paris Cité is listed as master's studies pending confirmation of the award. Contact goes through LinkedIn.
+Markdown is supported. Quarto, notebook execution, reference processing, a knowledge graph and full-text indexing are future work. Search currently covers titles, descriptions, labels, sections and tags. The publication list uses years where dates differ. The Paris Cité entry records studies pending confirmation of the degree award.
 
 The update draws on the Hugo portfolio, [GitHub](https://github.com/mehdiz5), [the doctoral announcement](https://www.linkedin.com/feed/update/urn%3Ali%3Aactivity%3A7393382733118332928/) and [Faïcel Chamroukhi’s team directory](https://chamroukhi.com/team.php). The directory links the Scholar profile. The selected work is documented in the [BERT²S program](https://berts-workshop.github.io/accepted-papers/), [ECIR proceedings](https://ir.webis.de/anthology/publications/rec%2Bconf%2Becir%2BBerricheAB25) and [DEMO workshop listing](https://aiworkshoptracker.com/workshop/icml-2026-demo/).
-
-## Migration boundary
-
-- This prototype supports Markdown. Planned work includes MDX, Quarto, notebooks, math and references, course navigation, backlinks, graph, full-text search, redirects and approved automatic publishing. No new deployment workflow is active.
-- The Hugo configuration points to `mehdiadjal.com`. The local `origin/gh-pages` snapshot has `mehdiadjal.site` in CNAME. Verify the intended domain and live Pages settings before launch. No domain changes were made.
-- Preserve `/projects/`. Map `/experience/` to About, `/papers/` to Research, and `/papers/{hhnet,beamwalk,meta}/` to the matching research slugs. Review `/papers/research/` separately for the manuscripts. Map `/blog/` to Writing and retain both `/blog/guide-pytorch/` and `/blog/how-to-structure-dl-research-project/` as aliases for the essay. Audit the old blog placeholder, pagination, feeds, tags and categories at migration.
-- The Hugo workflow on main publishes to gh-pages. The PaperMod submodule was uninitialized locally. The prototype does not depend on it. Do not publish the prototype build or remove its noindex directive before approval.

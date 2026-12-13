@@ -4,24 +4,24 @@ date: 2024-12-03
 ---
 ## Introduction
 
-When working on a research project especially large scale ones it is necessary to organize the work and the choice frameworks from the beginning, inorder to not get overwhelmed by the sheer volume of experiments and to keep track of the diffrent aspects of your research project ( improvments, experiments ... ).
+A deep learning project gets harder to follow with every experiment. Which model produced a particular checkpoint? Which settings changed between runs? Can you reproduce last week’s result?
 
-In this short article I will be presenting a standard simple way of organizing your work and experiments, the choice of frameworks and the overall flow.
+This guide covers the choices that make those questions easier to answer, from picking a framework to organizing files and tracking experiments.
 
-*Note : this is not a must follow kind of article think of it as an advice that can be modified to tailor your needs*
+> Adapt the structure to the experiments you actually run.
 
-## What Deep learning framework I should use ?
-Selecting the right framework is crucial for efficient model development and scaling. If your training process primarily involves standard optimization loops, such as forward passes and loss computation (e.g., training a ResNet on ImageNet), PyTorch Lightning is an excellent choice. It streamlines code, minimizes boilerplate (i.e., sections of code that are repeated in multiple places with little to no variation), and makes scaling across multiple GPUs or nodes as simple as adding a Trainer(gpus=4) configuration.
+## Choosing a framework
+Selecting the right framework is crucial for efficient model development and scaling. If your training process primarily involves standard optimization loops, such as forward passes and loss computation (e.g., training a ResNet on ImageNet), PyTorch Lightning is an excellent choice. It streamlines code, minimizes boilerplate (i.e., sections of code that are repeated in multiple places with little to no variation), and makes scaling across multiple GPUs or nodes as simple as adding a `Trainer(accelerator="gpu", devices=4)` configuration.
 
 However, if you anticipate needing significant customizations to the training loop or optimization process—such as implementing a GAN with separate generator and discriminator training steps or integrating a custom reinforcement learning algorithm—plain PyTorch might be better. While it requires more effort to set up, it provides greater flexibility, allowing you to design bespoke workflows tailored to these advanced scenarios without being constrained by predefined workflows.
 
 *Note : PyTorch Lightning can still handle significant customizations to the training loop. It provides flexibility through well-defined hooks like `training_step`, `validation_step`. That said, while Lightning simplifies many customizations, there might still be edge cases where its structure could feel restrictive. In such edge cases some prefer JAX even over PyTorch.*
 
-## Files Structure
+## Project layout
 
 The following is a suggested file structure for a deep learning research project. This structure organizes the project into clearly defined components, making it modular, scalable, and easier to maintain. It is designed to accommodate multiple tasks or experiments, shared utilities, and reproducible workflows.
 
-```
+```text
 Project
 ├── utils/
 |   ├── dataset.py         # Contains data loading and preprocessing functions or classes.
@@ -60,24 +60,25 @@ Project
 * **Modularity:** The project is divided into logical components (utils, trainers, experiments) to ensure each piece has a specific role.
 * **Reusability:** Shared utilities, like dataset.py and utils.py, centralize functionality used across tasks.
 * **Task Separation:** Each task has its own directory under experiments/, keeping training, evaluation, and results organized.
-* **Reproducibility:** The data/ directory and results/ subdirectories store raw data, processed data, and experiment outputs whith checkpointing in a reproducible way.
+* **Reproducibility:** The data/ directory and results/ subdirectories store raw data, processed data, and experiment outputs with checkpointing in a reproducible way.
 * **Flexibility:** Custom layers, trainers, and scripts are separated to support project scalability and experimentation.
 This structure ensures that the project remains manageable and adaptable, even as it grows in complexity or scope.
 
-*Note: Needless to say the structor can be tailored to your need, but overall this may give you an idea on how generally a well structured project would looklike ( e.g., when using Lightning you may think of abstracting the Lightning Module, you may choose to put the experiments in their own seperate directory...)*.
+> If you use Lightning, you might keep the LightningModule and the experiments in separate directories.
 
-## Argument Parser in Deep Learning Projects
+## Command-line arguments
 When working on deep learning projects, it's a good practice to use an argument parser for managing hyperparameters and configuration settings. An argument parser provides a clear, flexible, and maintainable way to handle command-line arguments (e.g., hyperparameters like learning rate, batch size, and number of hidden units). Instead of hardcoding these parameters or passing them manually every time, you can specify them when running a script, making your code more reusable and scalable.
 
 For instance, if you're training a model, you can run a command like:
 
-```
-python train.py --learning_rate 0.001 --batch_size 32 --epochs 20 --hidden_size 128
+```bash
+python train.py --learning_rate 0.001 --batch_size 32 \
+    --epochs 20 --hidden_size 128
 ```
 
 *Note: check the [lightning doc](https://pytorch-lightning.readthedocs.io/en/latest/common/hyperparameters.html#argparser-best-practices) to get a more detailed overview on the matter.*
 
-## Adding Flag Files to Track Experiment Status
+## Tracking experiment status
 In deep learning research, it's common to run multiple experiments, sometimes over long periods. To avoid re-running experiments that have already been completed, or to prevent wasting time on experiments that failed or were interrupted, it's a good practice to track the status of each run using flag files. These flag files help manage experiment state, ensuring that experiments aren't unnecessarily repeated and allowing you to quickly identify the status of any particular run.
 
 ### Why Use Flag Files?
@@ -93,7 +94,7 @@ These flag files are placed in the experiment's result directory or a dedicated 
 
 2. Checking Flag Files: Before starting a new experiment, you can check if a flag file exists for the particular experiment. If it does, you can skip the experiment or handle it accordingly.
 
-## Overall Best Practices for Deep Learning Research Projects
+## Reproducible experiments
 Here are some additional best practices to improve the workflow, reproducibility, and trackability of your deep learning projects:
 
 * Tracking your experiments, hyperparameters, metrics, and visualizations is essential for deep learning research. Tools like Weights & Biases (W&B) or TensorBoard are invaluable in this regard.

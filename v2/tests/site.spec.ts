@@ -237,3 +237,35 @@ test('homepage profile links, signature and downloadable CV', async ({page})=>{
   expect(pdf.ok()).toBe(true);
   expect((await pdf.body()).subarray(0,5).toString()).toBe('%PDF-');
 });
+
+test('reading outline, local fonts and code controls work in both themes',async ({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce',colorScheme:'light'});
+  await page.context().grantPermissions(['clipboard-read','clipboard-write']);
+  await page.goto('/knowledge/mathematics/cosine-similarity/');
+  await page.evaluate(()=>document.fonts.ready);
+  await expect(page.locator('.prose')).toHaveCSS('font-family',/Source Serif 4/);
+  const code=page.locator('pre code').first();
+  await expect(code).toHaveCSS('font-family',/JetBrains Mono/);
+  await page.getByRole('button',{name:'Copy code'}).first().click();
+  const copied=await page.evaluate(()=>navigator.clipboard.readText());
+  expect(copied.replaceAll('\r\n','\n')).toBe(await code.textContent());
+  const keyword = code.locator('span[style]').first();
+  const light = await keyword.evaluate(el=>getComputedStyle(el).color);
+  for (const mode of ['light','dark']) {
+    if (mode==='dark') {
+      await page.locator('#theme').click();
+      await expect(keyword).not.toHaveCSS('color',light);
+    }
+    const results = await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
+    expect(results.violations.map(v=>[v.id,v.nodes.slice(0,3).map(n=>n.failureSummary)])).toEqual([]);
+  }
+  await page.setViewportSize({width:360,height:720});
+  await page.goto('/writing/ai/guide-pytorch/');
+  await expect(page.locator('.outline details')).not.toHaveAttribute('open','');
+  await page.locator('.outline summary').click();
+  await page.locator('.outline a').nth(2).click();
+  await expect(page).toHaveURL(/#project-layout$/);
+  await expect(page.locator('.outline a').nth(2)).toHaveAttribute('aria-current','location');
+  await page.getByRole('button',{name:'Wrap lines'}).first().click();
+  expect(await page.locator('pre').first().evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+});
