@@ -1,0 +1,75 @@
+---
+/* A star-and-cross mosaic inspired by the tiled entrance at Sidi Boumediene,
+   Tlemcen. The edges of adjacent octagons meet on a 100-unit grid. */
+const { side='left', compact=false } = Astro.props;
+const id = 'zellij-' + (compact ? 'mark-' : 'intro-') + side;
+// [column, row, distance along the wave, intensity]
+const field = compact ? [
+  [0,1,0,1],[1,1,1,.8],[0,0,1.5,.73],
+] : [
+  [0,2,0,1],[0,1,1,.82],[0,3,1,.82],[1,2,1.4,1],
+  [1,1,2.4,.68],[1,3,2.4,.68],[0,0,3,.45],[0,4,3,.45],[2,2,3.5,.55],
+];
+const joints = compact ? [
+  [.5,.5,1,1],[1.5,1.5,2,.72],[-.5,-.5,2.2,.72],
+] : [
+  [.5,1.5,.7,1],[.5,2.5,.7,1],[.5,.5,2.2,.85],[.5,3.5,2.2,.85],
+  [1.5,1.5,2.6,.9],[1.5,2.5,2.6,.9],[1.5,.5,3.1,.5],[1.5,3.5,3.1,.5],
+  [2.5,1.5,4.3,.55],[2.5,2.5,4.3,.55],
+];
+const tiles = [...field, ...joints].map(([u,v,step,alpha],i)=>({
+  x:(compact?70:15)+u*100, y:(compact?70:50)+v*100, alpha,step, small:i>=field.length
+}));
+const star = 'M0 -29.29 8.58 -20.71 20.71 -20.71 20.71 -8.58 29.29 0 20.71 8.58 20.71 20.71 8.58 20.71 0 29.29 -8.58 20.71 -20.71 20.71 -20.71 8.58 -29.29 0 -20.71 -8.58 -20.71 -20.71 -8.58 -20.71Z';
+---
+<svg class:list={['zellij',side,{compact}]} aria-hidden="true" focusable="false"
+  viewBox={compact?'0 0 240 240':'0 0 300 500'} fill="none" stroke="currentColor" stroke-width={compact?1.45:1.08}>
+  <defs>
+    <g id={id+'-star'}>
+      <path d={star} pathLength="1" />
+      <path d={star} pathLength="1" transform="scale(.81)" stroke-width="1.35"/>
+      <path d={star} transform="scale(.48)" fill="currentColor" stroke="none"/>
+      <path d="M0 -6 6 0 0 6 -6 0Z" fill="#fff4c5" stroke="none"/>
+    </g>
+    <g id={id+'-large'}>
+      <use href={'#'+id+'-star'}/>
+      {Array.from({length:8},(_,j)=><g transform={'rotate('+j*45+')'}>
+        <path d="M-20.71 -50 0 -29.29 20.71 -50 20.71 -20.71" pathLength="1"/>
+        <path d="M0 -34 16 -50 M-16 -50 0 -34" pathLength="1" stroke-width=".65" />
+        <path d="M0 -50 10 -50 0 -40 -10 -50Z" fill="currentColor" stroke="none" opacity={j%2?.4:.95}/>
+        <path d="M17 -41 17 -24 10 -24 5 -29Z" fill="currentColor" opacity=".14" stroke="none"/>
+      </g>)}
+    </g>
+    <g id={id+'-small'}>
+      <path d="M0 -29.29 29.29 0 0 29.29 -29.29 0Z" pathLength="1"/>
+      <use href={'#'+id+'-star'} transform="scale(.64)" stroke-width="1.8" />
+    </g>
+  </defs>
+  {tiles.map(({x,y,alpha,step,small})=>
+    <g transform={'translate('+x+' '+y+')'} opacity={alpha}>
+      <use class="tile" href={'#'+id+(small?'-small':'-large')} style={'--step:'+step} />
+    </g>)}
+</svg>
+<style>
+  .zellij {color:var(--gold,#ad7826);pointer-events:none;overflow:visible;--beat:175ms;--time:.85s}
+  .right {transform:scaleX(-1)}
+  .compact {--beat:105ms;--time:.62s;opacity:.85}
+  .compact.right {transform:rotate(180deg)}
+  @media(prefers-reduced-motion:no-preference) {
+    .tile {
+      --delay:calc(var(--start,0s) + var(--step)*var(--beat));
+      stroke-dasharray:1 1;
+      animation:join var(--time) var(--delay) cubic-bezier(.2,.68,.16,1) both,
+                glint .72s calc(var(--delay) + var(--time)*.56) ease-in-out both;
+    }
+  }
+  @keyframes join {
+    from {opacity:0;stroke-dashoffset:1;fill-opacity:0;transform:scale(.44) rotate(-22.5deg)}
+    35% {opacity:1;fill-opacity:0}
+    to {opacity:1;stroke-dashoffset:0;fill-opacity:1;transform:none}
+  }
+  @keyframes glint {
+    0%,100% {color:inherit}
+    36% {color:#f1c363}
+  }
+</style>

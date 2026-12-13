@@ -2,7 +2,7 @@
 import { url } from '../paths';
 import InkScene from '../components/InkScene.astro';
 import BrushRing from '../components/BrushRing.astro';
-import Gilding from '../components/Gilding.astro';
+import Zellij from '../components/Zellij.astro';
 import Shamsa from '../components/Shamsa.astro';
 import BrushTrail from '../components/BrushTrail.astro';
 import Shell from '../components/Shell.astro';
@@ -42,7 +42,7 @@ const gestures = [
     <div class="study">
       <div id="art" aria-hidden="true">
         <Shamsa />
-        <div class="halo"><BrushRing /><Gilding /><Gilding side="right"/></div>
+        <div class="halo"><Zellij compact /><Zellij compact side="right"/><BrushRing /></div>
         <div class="ink">
           <svg class="impression" viewBox="0 0 640 600" focusable="false">
             <defs>
@@ -190,7 +190,7 @@ const gestures = [
     :global(html:not(.playing)) #art.tracing .halo {
       display:block;position:absolute;inset:-3%;pointer-events:none;
     }
-    .halo :global(.gilding) {position:absolute;width:42%;bottom:0;left:0;--start:.06s}
+    .halo :global(.zellij) {position:absolute;width:30%;bottom:0;left:0;--start:.06s}
     .halo :global(.right) {bottom:auto;left:auto;right:0;top:0}
     .ink {transition:transform .42s ease-out,scale .65s cubic-bezier(.16,1,.3,1)}
     :global(html:not(.playing)) #art.tracing .ink {scale:.69}

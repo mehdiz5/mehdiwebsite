@@ -1,6 +1,6 @@
 ---
 import Shamsa from './Shamsa.astro';
-import Gilding from './Gilding.astro';
+import Zellij from './Zellij.astro';
 const birds=[[0,0,1],[-46,-23,.78],[-63,9,.56],[-101,-19,.55],[47,-31,.74],[74,-38,.46]];
 ---
 <div class="land" aria-hidden="true">
@@ -11,9 +11,9 @@ const birds=[[0,0,1],[-46,-23,.78],[-63,9,.56],[-101,-19,.55],[47,-31,.74],[74,-
     </g>)}
   </svg>
   <Shamsa size="illumination" />
-  <div class="penwork">
-    <Gilding />
-    <Gilding side="right"/>
+  <div class="mosaic">
+    <Zellij />
+    <Zellij side="right"/>
   </div>
   <div class="wash"></div>
 </div>
@@ -21,7 +21,7 @@ const birds=[[0,0,1],[-46,-23,.78],[-63,9,.56],[-101,-19,.55],[47,-31,.74],[74,-
   .land {display:none}
   :global(.playing) .land {
     position:fixed;inset:0;overflow:hidden;display:block;z-index:11;
-    pointer-events:none;isolation:isolate;--start:1.12s;
+    pointer-events:none;isolation:isolate;--start:.83s;
     background:var(--bg);animation:fade-scene 4.48s both;
   }
   .ridge {
@@ -38,12 +38,16 @@ const birds=[[0,0,1],[-46,-23,.78],[-63,9,.56],[-101,-19,.55],[47,-31,.74],[74,-
     animation:flight 4s linear both;
   }
   .flock path {animation:wing 1.45s var(--beat) ease-in-out infinite}
-  .penwork {
+  .mosaic {
     position:absolute;inset:0;animation:depart 4.2s both;
+    /* Reserve the brush and lettering even on nearly square screens. */
+    mask-image:radial-gradient(circle,transparent min(40vmin,464px),black min(56vmin,650px));
   }
-  .penwork :global(.gilding) {position:absolute;width:39vw;top:22%}
-  .penwork :global(.left) {left:-2%}
-  .penwork :global(.right) {right:-2%;top:27%}
+  .mosaic :global(.zellij) {
+    position:absolute;width:min(28vw,49vh);top:50%;translate:0 -50%;
+  }
+  .mosaic :global(.left) {left:0}
+  .mosaic :global(.right) {right:0}
   .wash {
     position:absolute;inset:-48% -26%;transform:rotate(-16deg);
     background:var(--fg);mask:url('/ink-4.webp') center/100% 100% no-repeat;
@@ -62,19 +66,21 @@ const birds=[[0,0,1],[-46,-23,.78],[-63,9,.56],[-101,-19,.55],[47,-31,.74],[74,-
     100%{transform:translate(48%,-86%) scale(.86);opacity:0}
   }
   @keyframes wing {50%{transform:scaleY(-.55) rotate(5deg)}}
-  @keyframes depart {0%,79%{opacity:1}100%{transform:scale(1.55);opacity:0}}
+  @keyframes depart {0%,79%{opacity:1;transform:scale(1)}100%{transform:scale(1.55);opacity:0}}
   @keyframes cut {
     0%{transform:translate(-120%,40%) rotate(-16deg);opacity:0}
     26%{opacity:.93}
     52%{transform:translate(0) rotate(-16deg);opacity:.94}
     100%{transform:translate(120%,-40%) rotate(-16deg);opacity:0}
   }
+  @media(max-aspect-ratio:6/5) {
+    .mosaic :global(.zellij) {width:min(42vw,28vh);translate:0 -50%}
+    .mosaic :global(.left) {top:20%}
+    .mosaic :global(.right) {top:80%}
+  }
   @media(max-aspect-ratio:1/1) {
     .ridge {height:49%}
     .flock {width:31vw;top:21%}
-    .penwork :global(.gilding) {width:64vw;top:20%}
-    .penwork :global(.right) {top:58%;right:-13%}
-    .penwork :global(.left) {left:-8%}
     .wash {inset:-20% -76%;rotate:-18deg}
   }
 </style>

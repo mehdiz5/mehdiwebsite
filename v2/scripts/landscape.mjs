@@ -7,7 +7,7 @@ function wash(layer) {
   const canvas = document.createElement('canvas');
   const w = canvas.width = 2048, h = canvas.height = 920;
   const g = canvas.getContext('2d');
-  const { sin, cos, abs, floor, pow, max, min, PI } = Math;
+  const { sin, abs, floor, pow, max, min } = Math;
   let seed = 5043 + layer * 102;
   const rand = () => (seed = Math.imul(seed,1664525)+1013904223 >>> 0)/4294967296;
   const jitter = () => rand() * 2 - 1;
@@ -51,46 +51,6 @@ function wash(layer) {
     }
   }
   g.putImageData(pixels,0,0);
-  g.lineCap='round';
-  function stroke(x,y,u,v,width) {
-    g.beginPath(); g.lineWidth=width;
-    g.moveTo(x,y);g.lineTo(u,v);g.stroke();
-  }
-  // Ragged sprays of needles around a crooked pine trunk.
-  function pine(x,y,size,bend) {
-    g.save(); g.translate(x,y); g.scale(size/100,size/100);
-    let px=0,py=0;
-    for(let k=1;k<=19;k++) {
-      const f=k/19, u=bend*f+4*sin(f*8)+jitter(), v=-100*f;
-      stroke(px,py,u,v,3.3*(1-f)+.65);
-      px=u;py=v;
-      if(k<4)continue;
-      const sign=k%2?1:-1, length=(1-f)*28+5;
-      const a=u+sign*length*(.5+rand()), b=v-6+7*jitter();
-      stroke(u,v,a,b,1.35);
-      for(let j=0;j<58;j++){
-        const s=rand(), xx=a+length*jitter()*.59, yy=b+s*8-4;
-        stroke(xx,yy,xx+sign*rand()*6,yy-2-rand()*6,.5+rand()*1.2);
-      }
-    }
-    g.restore();
-  }
-  if (layer) {
-    g.strokeStyle='#121313';
-    for(let x=1;x<w;x+=1+floor(rand()*6)) {
-      const side=abs(x-w/2)/(w/2);
-      const size=pow(side,2)*(layer===2?70:27)*(.3+rand()**3)*(.6+noise(x/55)*.5);
-      if(size<3) continue;
-      g.globalAlpha=(layer===2?.84:.44)*(.67+rand()*.33);
-      pine(x,ridge[x]+size*.22,size,6*jitter());
-    }
-    if (layer===2) {
-      g.globalAlpha=.95;
-      for(const [x,size,bend] of [[120,205,18],[181,120,26],[252,165,28],[1825,132,-12],[1890,231,-31],[1950,150,-22]]) {
-        pine(x,ridge[x]+12,size,bend);
-      }
-    }
-  }
   return canvas.toDataURL('image/webp',.83).split(',')[1];
 }
 

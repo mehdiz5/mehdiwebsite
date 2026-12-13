@@ -227,6 +227,28 @@ test('the intro and hover draw the same open ring with a rising tip',async ({pag
   }
 });
 
+test('the gold mosaic assembles in waves and stays still with reduced motion',async ({page})=>{
+  await page.goto('/');
+  await expect(page.locator('.mosaic .zellij')).toHaveCount(2);
+  const tiles=page.locator('.mosaic .left .tile');
+  const wave=await tiles.evaluateAll(nodes=>nodes.map(node=>{
+    const tile=node as SVGUseElement;
+    return {
+      delay:tile.getAnimations()[0]?.effect?.getTiming().delay,
+      width:tile.getBBox().width,
+      target:document.querySelector(tile.href.baseVal)?.id
+    };
+  }));
+  expect(wave.length).toBeGreaterThan(8);
+  expect(wave.every(t=>t.target && t.width>0)).toBe(true);
+  expect(new Set(wave.map(t=>t.delay)).size).toBeGreaterThan(3);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await expect(page.locator('.land')).toBeHidden();
+  await page.locator('#art').hover();
+  await expect(page.locator('.halo')).toBeHidden();
+  await expect(page.locator('#art .lattice')).toBeVisible();
+});
+
 test('tracing the signature shows ornament, leaves ink, then clears', async ({page})=>{
   await page.goto('/');
   await page.locator('#skip-intro').click();
@@ -235,6 +257,7 @@ test('tracing the signature shows ornament, leaves ink, then clears', async ({pa
   await page.mouse.move(box.x+90,box.y+120);
   await page.mouse.move(box.x+235,box.y+180,{steps:12});
   await expect(page.locator('.halo')).toBeVisible();
+  await expect(page.locator('.halo .zellij.compact')).toHaveCount(2);
   const ink = () => page.locator('#pen').evaluate((canvas:HTMLCanvasElement)=>
     canvas.getContext('2d')!.getImageData(0,0,canvas.width,canvas.height).data.some(x=>x>0));
   await expect.poll(ink).toBe(true);

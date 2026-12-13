@@ -1,28 +1,34 @@
 ---
-/* A twelve-fold manuscript medallion. One interlaced sector is repeated
-   around the signature, with a fine pointed arch and a split leaf. */
+/* A pair of interlacing squares with an eightfold border of cut diamonds. */
 const {size='signature'}=Astro.props;
 ---
 <svg class:list={['shamsa',size]} aria-hidden="true" focusable="false" viewBox="-300 -300 600 600" fill="none" stroke="currentColor">
-  <g class="petals">
-    {Array.from({length:12},(_,i)=>
-      <g transform={'rotate('+30*i+')'}>
-        <path d="M-62.1 -231.8 Q-15 -251 0 -293 Q15 -251 62.1 -231.8 L31.2 -205.2 0 -149 -31.2 -205.2Z"/>
-        <path d="M-55 -229 Q-17 -245 0 -282 Q17 -245 55 -229 L13 -191 -13 -191Z"/>
-        <path d="M-113 -196 0 -226 113 -196 36 -134 0 -78 -36 -134Z" stroke-width="1.35"/>
-        <path d="M-12 -243 Q-2 -254 0 -266 Q2 -254 12 -243 L0 -233Z" fill="currentColor"/>
-        <path d="M-66 -248Q-28 -275 -41 -288M-64 -252Q-63 -274 -50 -278Q-33 -280 -44 -269Q-49 -266 -50 -272"/>
-        <path d="M-65 -241 -71 -248 -67 -257 -59 -250Z" fill="currentColor"/>
+  <g class="lattice">
+    {Array.from({length:8},(_,i)=>
+      <g transform={'rotate('+45*i+')'}>
+        <path d="M-86.11 -207.89 0 -294 86.11 -207.89 M-82.6 -199.4 0 -282 82.6 -199.4" stroke-width="1.45"/>
+        <path d="M-86.11 -207.89 0 -121.78 86.11 -207.89Z M-82.6 -199.4 0 -128 82.6 -199.4Z"/>
+        <path d="M0 -268 23 -245 0 -222 -23 -245Z M0 -207.8 43 -165 0 -61 -43 -165Z"/>
+        <path transform="translate(0 -245)" d="M0 -15 4.4 -10.6 10.6 -10.6 10.6 -4.4 15 0 10.6 4.4 10.6 10.6 4.4 10.6 0 15 -4.4 10.6 -10.6 10.6 -10.6 4.4 -15 0 -10.6 -4.4 -10.6 -10.6 -4.4 -10.6Z" fill="currentColor"/>
+        <g transform="rotate(22.5)">
+          <path d="M0 -275 34 -241 0 -207 -34 -241Z M0 -260 19 -241 0 -222 -19 -241Z"/>
+          <path d="M0 -251 10 -241 0 -231 -10 -241Z" fill="currentColor"/>
+          <path d="M0 -197 19 -178 0 -159 -19 -178Z" fill="currentColor" fill-opacity=".24"/>
+        </g>
       </g>)}
-    <circle r="193" stroke-width=".65" stroke-dasharray="1 4"/>
-    <circle r="205" stroke-width=".7"/>
-    <circle r="294" stroke-dasharray="1.9 6.1" stroke-width="1.55"/>
   </g>
 </svg>
 <style>
   .shamsa {color:var(--gold,#a4702b);position:absolute;pointer-events:none}
   .signature {width:96%;inset:-1% auto auto 2%;opacity:.31;transition:opacity .5s,rotate 1.3s}
-  :global(.tracing) .signature {opacity:.53;rotate:15deg}
+  :global(.tracing) .signature {opacity:.47;rotate:22.5deg}
+  @media(prefers-reduced-motion:no-preference) {
+    .illumination .lattice {animation:inlay 1.65s .12s both}
+  }
+  @keyframes inlay {
+    from {stroke-dasharray:0 640;fill-opacity:0}
+    to {stroke-dasharray:640 640;fill-opacity:1}
+  }
   :global(.playing) .signature {opacity:0}
   .illumination {
     top:50%;left:50%;width:min(95vmin,1100px);translate:-50% -50%;
