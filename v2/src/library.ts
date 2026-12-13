@@ -18,6 +18,7 @@ export async function published() {
   const entries = await getCollection('library', ({ data }) => !data.draft);
   for (const entry of entries) sectionOf(entry);
   return entries.sort((a,b) => Number(a.data.sample) - Number(b.data.sample)
+    || b.data.priority - a.data.priority
     || (b.data.date?.getTime() ?? 0) - (a.data.date?.getTime() ?? 0)
     || a.id.localeCompare(b.id));
 }

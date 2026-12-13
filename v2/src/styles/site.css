@@ -28,7 +28,7 @@ main:focus {outline:none}
 .skip:focus {transform:none}
 .frame {width:min(86.8%,1420px); margin-inline:auto}
 header {display:flex;align-items:center;justify-content:space-between;min-height:94px;position:relative}
-.brand {font:600 34px/1 var(--serif);letter-spacing:-.065em;padding-top:7px}
+header .brand {margin-right:-20px}
 nav,.utilities {display:flex; align-items:center}
 nav {gap:clamp(21px,2.6vw,46px); font-size:15px; font-weight:500}
 nav a {position:relative; padding-block:12px}
@@ -57,10 +57,10 @@ h2 {font-size:clamp(32px,3.3vw,56px);line-height:1.06}
 .rows svg {justify-self:end;transition:transform .3s}
 .rows a:hover svg,.rows a:focus-visible svg {transform:translateX(6px)}
 .rows a:hover .entry {text-decoration:underline;text-underline-offset:.15em;text-decoration-thickness:1px}
-footer {display:flex;flex-wrap:wrap;gap:20px; border-top:1px solid var(--rule);padding:36px 0 50px;font-size:14px;color:var(--secondary)}
-footer span {margin-right:auto}
+footer {display:flex;align-items:center;flex-wrap:wrap;gap:20px; border-top:1px solid var(--rule);padding:36px 0 50px;font-size:14px;color:var(--secondary)}
+footer > span {margin-right:auto}
 footer a,dialog form,#results a {display:flex;align-items:center;gap:5px}
-footer a:hover,.reading>a:hover {text-decoration:underline}
+footer a:not(.brand):hover,.reading>a:hover {text-decoration:underline}
 .listing,.reading {padding:clamp(55px,8vw,130px) 0 120px; min-height:75vh}
 .listing h1 {margin-bottom:.55em}
 .lede {max-width:31em;font:italic 400 clamp(24px,2.2vw,36px)/1.35 var(--serif);color:var(--secondary);margin-bottom:60px}
@@ -89,12 +89,28 @@ dialog label {font:480 28px var(--serif)}
 #results small {color:var(--secondary);white-space:nowrap}
 #skip-intro {display:none}
 .playing #skip-intro {display:flex;align-items:center;gap:9px;position:fixed;right:5vw;top:22px;font-size:14px;z-index:14;padding:12px}
-.playing body::before {content:'';position:fixed;inset:0;z-index:10;background:var(--bg);animation:clear 2.55s ease both}
-@keyframes clear {0%,65%{opacity:1}100%{opacity:0}}
+/* The circular aperture opens under the expanding brush ring.
+   The opacity finish also works without registered CSS properties. */
+@property --aperture {
+  syntax: '<length>';
+  inherits:false;
+  initial-value:0px;
+}
+.playing body::before {
+  content:''; position:fixed; inset:0; z-index:10;
+  background:var(--bg);
+  mask-image:radial-gradient(circle,transparent calc(var(--aperture) - 1px),black var(--aperture));
+  animation:open-page 1s 2.22s cubic-bezier(.6,0,.28,1) both;
+}
+@keyframes open-page {
+  0% {--aperture:0px}
+  70% {opacity:1}
+  100% {--aperture:85vmax;opacity:0}
+}
 @media(max-width:950px) {
   .frame {width:89%}
   header {min-height:76px;flex-wrap:wrap}
-  .brand {font-size:30px}
+  header .brand {margin-right:0}
   #menu {display:grid}
   nav {order:3;width:100%;flex-wrap:wrap;gap:8px 22px}
   .js nav {display:none}
@@ -108,7 +124,8 @@ dialog label {font:480 28px var(--serif)}
   .rows .meta {grid-column:1/-1;font-size:11px}
   .rows svg {width:20px}
   h2 {font-size:clamp(24px,6.3vw,34px)}
-  footer span {width:100%}
+  footer > span {flex:1;min-width:170px;font-size:12px}
+  footer > a:not(.brand) {flex-basis:40%}
   dialog {padding:14px}
   #results small {white-space:normal}
 }

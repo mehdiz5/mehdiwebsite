@@ -50,7 +50,7 @@ test('intro, replay, skip, fragment and reduced motion',async ({page}) => {
   await expect(skip).toBeHidden();
   await page.locator('#replay').click();
   await expect(skip).toBeVisible();
-  await page.waitForTimeout(1630);
+  await page.waitForTimeout(2150);
   await page.screenshot({path:'test-results/intro.png'});
   await expect(skip).toBeHidden({timeout:4000});
   await page.evaluate(()=>localStorage.clear());
@@ -96,7 +96,7 @@ test('reading and navigation still work with JavaScript disabled',async({browser
   await page.goto('/');
   await expect(page.locator('#skip-intro')).toBeHidden();
   await page.locator('nav a[href="/research/"]').click();
-  await page.locator('.rows a').first().click();
+  await page.locator('.rows a[href="/research/hhnet/"]').click();
   await expect(page.locator('.prose')).toContainText('Abstract');
   await page.close();
 });
@@ -110,9 +110,55 @@ test('tablet layout and touch navigation',async ({browser,baseURL})=>{
   await page.locator('#menu').tap();
   await page.locator('nav a[href="/about/"]').tap();
   await expect(page.locator('.prose')).toContainText('IRT SystemX');
-  await page.locator('.brand').tap();
+  await page.locator('header .brand').tap();
   await expect(page.locator('#skip-intro')).toBeHidden();
   await page.locator('.explore').tap();
   await expect(page).toHaveURL(/#research$/);
   await page.close();
+});
+
+test('the seal links home from both ends of the page', async ({page}) => {
+  await page.goto('/about/');
+  const brands = page.locator('.brand');
+  await expect(brands).toHaveCount(2);
+  for (const brand of await brands.all()) {
+    await expect(brand).toHaveAttribute('href','/');
+    await expect(brand.locator('img')).toHaveAttribute('src','/favicon.svg');
+    await expect(brand).toHaveText('MZA');
+  }
+  await page.locator('footer .brand').click();
+  await expect(page).toHaveURL('/');
+});
+
+test('selected work matches the research page and labels the workshop', async ({page}) => {
+  for (const route of ['/#research','/research/']) {
+    await page.goto(route);
+    const links = page.locator('main .rows a');
+    await expect(links.nth(0)).toHaveAttribute('href','/research/rave/');
+    await expect(links.nth(0)).toContainText('NeurIPS Workshop');
+    await expect(links.nth(1)).toHaveAttribute('href','/research/hhnet/');
+    await expect(links.nth(1)).toContainText('ECIR');
+  }
+});
+
+test('scroll paints a divider without blocking reading or reduced motion', async ({page}) => {
+  await page.goto('/');
+  await page.locator('#skip-intro').click();
+  const heading=page.locator('#research .section-heading');
+  await page.evaluate(()=>window.scrollTo({top:530,behavior:'instant'}));
+  await expect(heading).toHaveClass(/painted/);
+  await heading.evaluate(el=>{
+    for(const motion of el.getAnimations({subtree:true})) {
+      motion.pause();
+      motion.currentTime=640;
+    }
+  });
+  await expect(heading).toBeVisible();
+  expect(await heading.evaluate(el=>el.getAnimations({subtree:true}).length)).toBe(2);
+  await page.screenshot({path:'test-results/scroll.png'});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/#writing');
+  await expect(page.locator('.enso')).toBeHidden();
+  await expect(page.locator('#writing')).toBeInViewport();
+  expect(await page.locator('#writing').evaluate(el=>el.getAnimations({subtree:true}).length)).toBe(0);
 });

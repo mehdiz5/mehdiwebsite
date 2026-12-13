@@ -47,7 +47,7 @@ Remove `draft: true` to include the page in the local preview and static build. 
 
 An entry gets a URL from its path, e.g. `/writing/ai/attention/`. Moving or renaming it may change the URL. Link to other pages using their site paths. Headings in the body start at `##`. Optional fields are `description`, `date`, `tags`, `label`, `category`, `lang` (en, fr or ar), `sample` and `draft`. Use `lang: ar` for a right-to-left article. The interface stays in English. A label overrides the inferred category or year.
 
-The five section lists and search entries update from the files. Each homepage section shows up to two entries. Samples follow real entries. Within each group the most recent date comes first, then the path. The sociology essay, course and knowledge demonstration are marked as samples. The prototype includes selected Hugo material, with the original essay title typo corrected and the heading levels adjusted.
+The five section lists and search entries update from the files. Each homepage section shows up to two entries. Samples follow real entries. Set an optional nonnegative integer `priority` to feature work. Higher numbers appear first within each group. RAVE uses 20 and HHNet uses 10. The default is 0. Ties use the most recent date, then the path. The sociology essay, course and knowledge demonstration are marked as samples. The prototype includes selected Hugo material, with the original essay title typo corrected and the heading levels adjusted.
 
 ## Developer checks
 
@@ -63,13 +63,13 @@ npm.cmd run preview -- --host 127.0.0.1
 
 The tests use their own preview on port 4337. Screenshots are in ignored `test-results/`. The build goes to `v2/dist/`. No Hugo or Quarto install is required.
 
-The original brush artwork is a provisional interpretation of مهدي. Pressure curves in `scripts/ink.mjs` are rendered offline with Chromium Canvas into three transparent WebP layers. Rebuild them only when changing the art with `node scripts/ink.mjs`. The SVG masks in `src/pages/index.astro` follow those curves. Newsreader, DM Sans, IBM Plex Mono and Noto Naskh Arabic are self-hosted with their licenses in `public/licenses/`.
+The original brush artwork is a provisional interpretation of مهدي. Pressure curves in `scripts/ink.mjs` are rendered offline with Chromium Canvas into three transparent WebP layers for the signature, a fourth for the opening circle and a fifth for the scroll accents. The header and footer use the original red seal from `public/favicon.svg`. Rebuild them only when changing the art with `node scripts/ink.mjs`. The SVG masks in `src/pages/index.astro` follow those curves. Newsreader, DM Sans, IBM Plex Mono and Noto Naskh Arabic are self-hosted with their licenses in `public/licenses/`.
 
 ## Review record
 
-The static build produced 16 pages. Nine Playwright tests passed in headless Chromium on Windows. They cover light and dark desktop and mobile views, OS theme and toggle persistence, intro, replay, keyboard skip, reduced motion, direct links, search, menu, tablet touch emulation, no-JavaScript reading and 320px overflow on the generated routes. Homepage axe checks used WCAG 2.0 and 2.1 A/AA tags. The Arabic draft was absent from generated HTML. This does not establish full WCAG conformance or real-device and cross-browser coverage.
+The static build produced 17 pages. Twelve Playwright tests passed in headless Chromium on Windows. They cover light and dark desktop and mobile views, OS theme and toggle persistence, intro, replay, keyboard skip, reduced motion, direct links, search, menu, tablet touch emulation, no-JavaScript reading and 320px overflow on the generated routes. Homepage axe checks used WCAG 2.0 and 2.1 A/AA tags. The Arabic draft was absent from generated HTML. This does not establish full WCAG conformance or real-device and cross-browser coverage.
 
-Review the Arabic signature and seal, pacing, type, homepage line and sample material. The Hugo experience page gives two different PhD start dates. Current status, affiliation, CV and contact details need confirmation before launch.
+The original signature and seal are retained. Review the opening sequence, scroll timing, homepage line and sample material. The Hugo experience page gives two different PhD start dates. Current status, affiliation, CV and contact details need confirmation before launch.
 
 ## Migration boundary
 

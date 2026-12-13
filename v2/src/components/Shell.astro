@@ -6,6 +6,7 @@ import '@fontsource/ibm-plex-mono/latin-400.css';
 import '@fontsource-variable/noto-naskh-arabic';
 import '../styles/site.css';
 import Icon from './Icon.astro';
+import Brand from './Brand.astro';
 import { keys, sections, published, sectionOf, label } from '../library';
 const { title, description = 'Research, projects and writing by Mehdi Zakaria Adjal, AI researcher and engineer.' } = Astro.props;
 const home = Astro.url.pathname === '/';
@@ -28,11 +29,11 @@ const entries = await published();
         try {
           const theme = localStorage.getItem('mza:theme');
           if (theme === 'light' || theme === 'dark') root.dataset.theme = theme;
-          if (root.dataset.home === 'yes' && !location.hash && !localStorage.getItem('mza:seen')
+          if (root.dataset.home === 'yes' && !location.hash && !localStorage.getItem('mza:seen:enso')
             && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            localStorage.setItem('mza:seen','yes');
+            localStorage.setItem('mza:seen:enso','yes');
             root.classList.add('playing');
-            window.introTimer = setTimeout(() => root.classList.remove('playing'), 3400);
+            window.introTimer = setTimeout(() => root.classList.remove('playing'), 4500);
           }
         } catch {}
       })();
@@ -42,7 +43,7 @@ const entries = await published();
     {home && <button id="skip-intro">Skip intro <Icon name="arrow" size={16}/></button>}
     <a class="skip" href="#main">Skip to content</a>
     <header class="frame">
-      <a class="brand" href="/" aria-label="MZA — Mehdi Zakaria Adjal, home">MZA</a>
+      <Brand />
       <nav id="navigation" aria-label="Main">
         {pages.map(page => <a href={page.url} aria-current={Astro.url.pathname.startsWith(page.url) ? 'page' : undefined}>{page.name}</a>)}
       </nav>
@@ -54,6 +55,7 @@ const entries = await published();
     </header>
     <main class="frame" id="main" tabindex="-1"><slot /></main>
     <footer class="frame">
+      <Brand />
       <span>© {new Date().getFullYear()} Mehdi Zakaria Adjal</span>
       <a href="https://github.com/mehdiz5">GitHub <Icon name="up" size={15}/></a>
       <a href="https://scholar.google.com/citations?user=9BigTpwAAAAJ&hl=en">Google Scholar <Icon name="up" size={15}/></a>

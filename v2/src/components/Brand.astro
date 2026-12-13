@@ -1,0 +1,20 @@
+<a class="brand" href="/" aria-label="MZA — Mehdi Zakaria Adjal, home">
+  <img src="/favicon.svg" alt="" width="36" height="36" />
+  <span>MZA</span>
+</a>
+<style>
+  .brand {
+    display:inline-flex;
+    align-items:center;
+    gap:.32em;
+    color:var(--fg);
+    font:600 34px/1 var(--serif);
+    letter-spacing:-.065em;
+    text-decoration:none;
+  }
+  .brand img {width:1em; height:1em; transform:rotate(-5deg); transition:transform .32s}
+  .brand span {padding-top:.2em}
+  .brand:is(:hover,:focus-visible) img {transform:rotate(0deg) scale(1.06)}
+  :global(footer) .brand {font-size:26px}
+  @media(max-width:950px){.brand {font-size:30px}}
+</style>

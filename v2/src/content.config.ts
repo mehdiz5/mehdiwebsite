@@ -8,6 +8,7 @@ const library = defineCollection({
     title: z.string().trim().min(1),
     description: z.string().optional(),
     date: z.coerce.date().optional(),
+    priority: z.number().int().nonnegative().default(0),
     label: z.union([z.string(), z.number()]).transform(String).optional(),
     tags: z.array(z.string()).default([]),
     category: z.string().optional(),
