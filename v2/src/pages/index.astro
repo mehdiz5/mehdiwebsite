@@ -9,6 +9,7 @@ import Shell from '../components/Shell.astro';
 import { frontmatter as profile } from '../../profile.md';
 import Icon from '../components/Icon.astro';
 import Rows from '../components/Rows.astro';
+import CourseCards from '../components/CourseCards.astro';
 import { keys, sections, published, sectionOf } from '../library';
 const entries = await published();
 // Each mask follows the corresponding pressure curves in scripts/ink.mjs.
@@ -69,7 +70,8 @@ const gestures = [
       <h2>{key==='research'?'Selected research':sections[key]}</h2>
       <a href={url('/'+key+'/')}>All {sections[key].toLowerCase()} <Icon name="arrow" size={18}/></a>
     </div>
-    <Rows entries={entries.filter(item => sectionOf(item)===key).slice(0,2)} />
+    {key==='courses' ? <CourseCards entries={entries} limit={2} /> :
+      <Rows entries={entries.filter(item => sectionOf(item)===key).slice(0,2)} />}
   </section>)}
 </Shell>
 <script is:inline>

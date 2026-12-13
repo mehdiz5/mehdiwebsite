@@ -19,6 +19,9 @@ const localLinks = {
 
 export default defineConfig({
   output: 'static',
+  vite: {
+    server:{watch:{ignored:['**/.tools/**','**/.science/render-*/**','**/.science/cache/**','**/.science/public/**']}},
+  },
   site: pages ? 'https://mehdiz5.github.io' : undefined,
   base: base + '/',
   trailingSlash:'always',

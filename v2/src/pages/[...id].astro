@@ -1,6 +1,9 @@
 ---
 import { render } from 'astro:content';
 import Shell from '../components/Shell.astro';
+import KnowledgeNav from '../components/KnowledgeNav.astro';
+import Syllabus from '../components/Syllabus.astro';
+import { curricula } from '../curricula';
 import { published, sectionOf, sections, label } from '../library';
 import { url } from '../paths';
 import '../styles/reader.css';
@@ -14,19 +17,21 @@ const {title,lang,description,sample,date,tags,authors} = entry.data;
 const outline = headings.filter(h=>h.depth===2);
 const hasOutline = outline.length > 1;
 const minutes = Math.max(1,Math.ceil((entry.body?.trim().split(/\s+/).length ?? 0)/215));
-const course = section==='courses' ? (await published())
-  .filter(item=>item.id.slice(0,item.id.lastIndexOf('/'))===entry.id.slice(0,entry.id.lastIndexOf('/')))
-  .sort((a,b)=>a.id.localeCompare(b.id,'en',{numeric:true})) : [];
-const chapter = course.findIndex(item=>item.id===entry.id);
-const adjacent = [course[chapter-1],course[chapter+1]];
+const notes = section==='knowledge' ? (await published()).filter(item=>sectionOf(item)==='knowledge') : null;
+const course = section==='courses' ? curricula(await published()).find(c=>entry.id===c.path || entry.id.startsWith(c.path+'/')) : null;
+const chapters = course?.chapters ?? [];
+const chapter = chapters.findIndex(item=>item.id===entry.id);
+const adjacent = [chapters[chapter-1],chapters[chapter+1]];
+const overview = chapter>=0 ? course?.overview : null;
 ---
 <Shell title={title} description={description}>
-  <article class:list={['lesson',{'outlined':hasOutline}]}>
+  <article class:list={['lesson',{'outlined':hasOutline,docs:!!notes}]}>
+    {notes && <KnowledgeNav entries={notes} active={entry.id} />}
     <div class="lesson-top">
-      <a class="return" href={url('/'+section+'/')}>← {sections[section]}</a>
+      <a class="return" href={url('/'+(overview?.id ?? section)+'/')}>← {overview?.data.title ?? sections[section]}</a>
       <div class="lesson-meta meta">
         <span>{sample && 'Sample · '}{label(entry)}</span>
-        {chapter>=0 && <span>Chapter {String(chapter+1).padStart(2,'0')}</span>}
+        {chapter>=0 && <span>Chapter {chapter+1} of {chapters.length}</span>}
         {date && section==='writing' && <time datetime={date.toISOString()}>{date.toLocaleDateString('en-GB',{dateStyle:'long',timeZone:'UTC'})}</time>}
         {minutes>1 && section==='writing' && <span>{minutes} min read</span>}
       </div>
@@ -42,9 +47,17 @@ const adjacent = [course[chapter-1],course[chapter+1]];
       </details>
     </aside>}
     <div class="lesson-body">
+      {course && chapter>=0 && <details class="course-menu">
+        <summary>All chapters</summary>
+        <Syllabus course={course} active={entry.id}/>
+      </details>}
       <div class="prose" lang={lang} dir={lang==='ar'?'rtl':'ltr'}><Content /></div>
       {tags.length>0 && <p class="topics meta">{tags.join(' · ')}</p>}
-      {course.length>1 && <div class="chapters">
+      {course && chapter<0 && <section class="course-index">
+        <h2>Curriculum</h2>
+        <Syllabus course={course} />
+      </section>}
+      {chapter>=0 && chapters.length>1 && <div class="chapters">
         {adjacent.map((item,i)=>item && <a rel={i?'next':'prev'} href={url('/'+item.id+'/')}>
           <span class="meta">{i?'Next →':'← Previous'}</span>{item.data.title}
         </a>)}
@@ -55,7 +68,7 @@ const adjacent = [course[chapter-1],course[chapter+1]];
 <script>
   const details = document.querySelector<HTMLDetailsElement>('.outline details');
   if (details) {
-    const narrow = matchMedia('(max-width: 1020px)');
+    const narrow = matchMedia(document.querySelector('.docs')?'(max-width: 1279px)':'(max-width: 1020px)');
     function fitOutline() { if (details) details.open = !narrow.matches; }
     fitOutline();
     narrow.addEventListener('change',fitOutline);

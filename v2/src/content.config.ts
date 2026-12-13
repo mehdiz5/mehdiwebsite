@@ -3,7 +3,8 @@ import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 
 const library = defineCollection({
-  loader: glob({ base: './content', pattern: '**/*.md' }),
+  loader: glob({ base: './content', pattern: process.env.PAGES_BUILD==='true'
+    ? ['**/*.md','!knowledge/**'] : '**/*.md' }),
   schema: z.object({
     title: z.string().trim().min(1),
     cv: z.string().optional(),

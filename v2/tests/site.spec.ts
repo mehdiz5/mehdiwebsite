@@ -130,6 +130,40 @@ test('all sections and entries fit small screens and load locally',async({page})
   expect(errors).toEqual([]);
 });
 
+test('a course card opens a curriculum and connects consecutive articles',async({page})=>{
+  await page.goto('/courses/');
+  const card=page.locator('.course-card').filter({hasText:'Representation learning'});
+  await expect(card.locator('.syllabus a')).toHaveCount(3);
+  await card.locator('.cover').click();
+  await expect(page).toHaveURL('/courses/representation-learning/');
+  await page.locator('.course-index a').first().click();
+  await expect(page.locator('.lesson-meta')).toContainText('Chapter 1 of 3');
+  await expect(page.locator('.prose')).toHaveCSS('font-family',/Source Serif 4/);
+  await expect(page.locator('.chapters [rel=prev]')).toHaveCount(0);
+  await page.locator('.chapters [rel=next]').click();
+  await page.locator('.course-menu summary').click();
+  await expect(page.locator('.course-menu [aria-current]')).toContainText('baseline');
+  await page.locator('.course-menu a').last().click();
+  await expect(page.locator('.chapters [rel=next]')).toHaveCount(0);
+  await page.locator('.chapters [rel=prev]').click();
+  await expect(page.locator('.lesson-meta')).toContainText('Chapter 2 of 3');
+});
+
+test('documentation navigation filters notes and collapses on narrow screens',async({page})=>{
+  await page.goto('/knowledge/');
+  const panel=page.locator('.kb-nav');
+  await panel.locator('input').fill('no such note');
+  await expect(panel.getByRole('status')).toBeVisible();
+  await panel.locator('input').fill('vectors');
+  await panel.getByText('Cosine similarity').click();
+  await expect(panel.locator('[aria-current]')).toHaveText('Cosine similarity');
+  await page.setViewportSize({width:375,height:812});
+  await expect(panel.locator('input')).toBeHidden();
+  await panel.getByText('Browse notes').click();
+  await panel.getByText('All notes').click();
+  await expect(page).toHaveURL('/knowledge/');
+});
+
 test('reading and navigation still work with JavaScript disabled',async({browser,baseURL})=>{
   const page = await browser.newPage({ javaScriptEnabled:false,baseURL,viewport:{width:375,height:740} });
   await page.goto('/');
@@ -292,7 +326,7 @@ test('reading outline, local fonts and code controls work in both themes',async 
   await page.context().grantPermissions(['clipboard-read','clipboard-write']);
   await page.goto('/knowledge/mathematics/cosine-similarity/');
   await page.evaluate(()=>document.fonts.ready);
-  await expect(page.locator('.prose')).toHaveCSS('font-family',/Source Serif 4/);
+  await expect(page.locator('.prose')).toHaveCSS('font-family',/DM Sans/);
   const code=page.locator('pre code').first();
   await expect(code).toHaveCSS('font-family',/JetBrains Mono/);
   await page.getByRole('button',{name:'Copy code'}).first().click();
@@ -310,6 +344,7 @@ test('reading outline, local fonts and code controls work in both themes',async 
   }
   await page.setViewportSize({width:360,height:720});
   await page.goto('/writing/ai/guide-pytorch/');
+  await expect(page.locator('.prose')).toHaveCSS('font-family',/Source Serif 4/);
   await expect(page.locator('.outline details')).not.toHaveAttribute('open','');
   await page.locator('.outline summary').click();
   await page.locator('.outline a').nth(2).click();

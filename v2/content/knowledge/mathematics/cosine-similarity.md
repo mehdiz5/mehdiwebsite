@@ -1,5 +1,6 @@
 ---
 title: Cosine similarity
+description: Compare the direction of two vectors and handle the zero-vector case in Python.
 sample: true
 label: Mathematics
 tags: [Vectors]

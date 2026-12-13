@@ -5,19 +5,22 @@ export const sections = {
   courses: 'Courses', knowledge: 'Knowledge',
 };
 export type Section = keyof typeof sections;
-export const keys = Object.keys(sections) as Section[];
+const allSections = Object.keys(sections) as Section[];
+export const keys = allSections.filter(key=>key!=='knowledge' || process.env.PAGES_BUILD!=='true');
 export type Entry = CollectionEntry<'library'>;
 export function sectionOf(entry: Entry) {
   const key = entry.id.split('/')[0] as Section;
-  if (!keys.includes(key) || !entry.id.includes('/')) {
+  if (!allSections.includes(key) || !entry.id.includes('/')) {
     throw Error('Move '+entry.filePath+' into a section folder under content/ ('+keys.join(', ')+').');
   }
   return key;
 }
 export async function published() {
-  const entries = await getCollection('library', ({ data }) => !data.draft);
-  for (const entry of entries) sectionOf(entry);
-  return entries.sort((a,b) => Number(a.data.sample) - Number(b.data.sample)
+  const entries = await getCollection('library');
+  const hiddenCourses = new Set(entries.filter(e=>e.data.draft && /^courses\/[^/]+$/.test(e.id)).map(e=>e.id));
+  return entries.filter(entry=>!entry.data.draft && keys.includes(sectionOf(entry))
+    && !hiddenCourses.has(entry.id.split('/').slice(0,2).join('/')))
+    .sort((a,b) => Number(a.data.sample) - Number(b.data.sample)
     || b.data.priority - a.data.priority
     || (b.data.date?.getTime() ?? 0) - (a.data.date?.getTime() ?? 0)
     || a.id.localeCompare(b.id));

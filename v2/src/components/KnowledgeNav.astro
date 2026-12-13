@@ -1,0 +1,66 @@
+---
+import { url } from '../paths';
+import {humanize} from '../curricula';
+import type {Entry} from '../library';
+interface Props { entries: Entry[]; active?:string }
+const {entries,active}=Astro.props;
+const topics = [...new Set(entries.map(e=>e.id.slice(0,e.id.lastIndexOf('/'))))].sort();
+---
+<aside class="kb-nav" aria-label="Knowledge topics">
+  <details open class="kb-fold">
+    <summary>Browse notes</summary>
+    <div class="kb-search">
+      <input type="search" placeholder="Filter notes" aria-label="Filter notes" />
+    </div>
+    <a class="kb-all" href={url('/knowledge/')} aria-current={!active?'page':undefined}>All notes</a>
+    {topics.map(topic=><details open class="kb-topic">
+      <summary>{topic.split('/').slice(1).map(humanize).join(' / ') || 'General'}</summary>
+      {entries.filter(e=>e.id.slice(0,e.id.lastIndexOf('/'))===topic)
+        .sort((a,b)=>a.data.title.localeCompare(b.data.title))
+        .map(e=><a href={url('/'+e.id+'/')} lang={e.data.lang} dir="auto"
+          data-filter={[e.id,e.data.title,...e.data.tags].join(' ')}
+          aria-current={e.id===active?'page':undefined}>{e.data.title}</a>)}
+    </details>)}
+    <p role="status" hidden>No matching notes.</p>
+  </details>
+</aside>
+<script>
+  for (const panel of document.querySelectorAll<HTMLElement>('.kb-nav')) {
+    const menu=panel.querySelector<HTMLDetailsElement>('.kb-fold')!;
+    const compact=matchMedia('(max-width:1020px)');
+    const fit=()=>menu.open=!compact.matches;
+    fit();
+    compact.addEventListener('change',fit);
+    const input=panel.querySelector<HTMLInputElement>('input')!;
+    const groups=panel.querySelectorAll<HTMLDetailsElement>('.kb-topic');
+    input.oninput=()=>{
+      const term=input.value.trim().toLowerCase();
+      let count=0;
+      for(const group of groups){
+        for(const link of group.querySelectorAll<HTMLAnchorElement>('[data-filter]')){
+          link.hidden=!link.dataset.filter!.toLowerCase().replaceAll('-',' ').includes(term);
+          if (!link.hidden) count++;
+        }
+        group.hidden=!group.querySelector('a:not([hidden])');
+        if(term) group.open=true;
+      }
+      panel.querySelector('p')!.hidden=!!count;
+    };
+  }
+</script>
+<style>
+  .kb-nav {font:500 .94rem/1.45 var(--sans);overflow-wrap:anywhere}
+  summary {cursor:pointer;font-weight:630;padding:9px 0}
+  .kb-fold>summary {font-size:1.12rem;letter-spacing:-.025em}
+  .kb-search {margin:12px 0}
+  input {width:100%;border:1px solid var(--rule);padding:10px 12px;font-size:1rem;border-radius:4px}
+  a {display:block;padding:9px 12px;color:var(--secondary);border-inline-start:1px solid var(--rule)}
+  .kb-all {margin-bottom:6px}
+  a:is(:hover,[aria-current]) {color:var(--accent);background:var(--panel);border-color:currentColor}
+  a[aria-current] {font-weight:650;border-inline-start-width:2px}
+  p {margin-top:1em}
+  @media(min-width:1021px){
+    .kb-nav {grid-row:1/4;grid-column:1;align-self:start;position:sticky;top:32px;max-height:calc(100svh - 64px);overflow-y:auto;border-right:1px solid var(--rule);padding-right:22px}
+  }
+  @media(max-width:1020px){.kb-nav {margin-bottom:24px;padding-block:6px;border-block:1px solid var(--rule)}}
+</style>

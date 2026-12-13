@@ -3,3 +3,9 @@ dist/
 .astro/
 test-results/
 playwright-report/
+.tools/
+.science/
+public/science/
+.ipynb_checkpoints/
+.quarto/
+__pycache__/

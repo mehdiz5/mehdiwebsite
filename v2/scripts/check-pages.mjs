@@ -17,6 +17,7 @@ function check(value, source) {
   }
 }
 if (files.has('CNAME')) throw Error('Unexpected custom domain file');
+if ([...files].some(file=>file.startsWith('knowledge/'))) throw Error('Knowledge is local only. Check the Pages configuration.');
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage({javaScriptEnabled:false});

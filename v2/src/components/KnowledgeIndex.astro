@@ -1,0 +1,35 @@
+---
+import type {Entry} from '../library';
+import {url} from '../paths';
+import {humanize} from '../curricula';
+import KnowledgeNav from './KnowledgeNav.astro';
+import '../styles/reader.css';
+interface Props {entries:Entry[]}
+const {entries}=Astro.props;
+const groups=Object.groupBy(entries,e=>e.id.split('/').slice(1,-1).map(humanize).join(' / ') || 'General');
+---
+<section class="lesson docs directory">
+  <KnowledgeNav entries={entries} />
+  <div class="lesson-body">
+    <p class="meta">Local preview · {entries.length} {entries.length===1?'note':'notes'}</p>
+    <h1>Knowledge</h1>
+    {Object.keys(groups).sort().map(folder=><section>
+      <h2>{folder}</h2>
+      {groups[folder]!.sort((a,b)=>a.data.title.localeCompare(b.data.title)).map(note=>
+        <a class="note" href={url('/'+note.id+'/')}>
+          <strong lang={note.data.lang} dir="auto">{note.data.title}</strong>
+          <span aria-hidden="true">→</span>
+          {note.data.description && <p>{note.data.description}</p>}
+        </a>)}
+    </section>)}
+  </div>
+</section>
+<style>
+  .directory {min-height:72vh}
+  .meta {margin:10px 0 14px;color:var(--accent)}
+  h2 {margin:2em 0 .7em;font:600 1.4rem var(--sans)}
+  .note {display:grid;grid-template-columns:1fr auto;gap:6px 12px;border-top:1px solid var(--rule);padding:20px 0}
+  strong {font-size:1.15rem}
+  .note:hover strong,.note span {color:var(--accent)}
+  .note p {color:var(--secondary);line-height:1.6}
+</style>

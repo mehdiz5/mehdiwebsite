@@ -1,0 +1,67 @@
+---
+import type { Entry } from '../library';
+import { curricula } from '../curricula';
+import { url } from '../paths';
+import Syllabus from './Syllabus.astro';
+interface Props { entries: Entry[]; limit?:number }
+const {entries,limit}=Astro.props;
+const courses=curricula(entries).slice(0,limit);
+const Heading = limit ? 'h3' : 'h2';
+---
+<div class="curricula">
+  {courses.map(({first,overview,title,chapters},i)=><article class="course-card">
+    <a class="cover" href={url('/'+first.id+'/')}>
+      <div class="plate" aria-hidden="true">
+        <svg viewBox="0 0 360 200" fill="none">
+          <g stroke="currentColor" stroke-width=".75">
+            {Array.from({length:20},(_,n)=><ellipse cx="180" cy="100" rx="128" ry="54"
+              transform={'rotate('+((n-10)*3.1+i*13)+' 180 100)'} />)}
+          </g>
+          <g transform={'rotate('+(i*13)+' 180 100)'}>
+            <path stroke="currentColor" stroke-dasharray="2 5" d="M21 100H339M180 7V193"/>
+            <path d="M78 188Q170 110 280 13Q174 114 78 188Z" fill="var(--course-ink)"/>
+            {[[148,79],[121,96],[158,59],[189,62],[169,84],[120,70],[139,54],[147,99],[165,71]].map(([x,y])=>
+              <><circle cx={x} cy={y} r="3.7" fill="var(--course-ink)"/>
+              <circle cx={360-x} cy={200-y} r="3.7" fill="currentColor"/></>)}
+          </g>
+        </svg>
+      </div>
+      <div class="cover-copy">
+        <div class="meta">{first.data.sample && 'Sample · '}{overview?.data.label && overview.data.label+' · '}{chapters.length} {chapters.length===1?'chapter':'chapters'}</div>
+        <Heading class="course-title" lang={first.data.lang} dir="auto">{title}</Heading>
+        {overview?.data.description && <p>{overview.data.description}</p>}
+      </div>
+    </a>
+    <div class="contents">
+      <div class="meta">Curriculum</div>
+      <Syllabus course={courses[i]} />
+      <a class="start" href={url('/'+first.id+'/')}>{overview?'Course overview':'Start course'} <span aria-hidden="true">→</span></a>
+    </div>
+  </article>)}
+</div>
+<style>
+  .curricula {--course-ink:#a3341e;display:grid;gap:32px}
+  :global([data-theme=dark]) .curricula {--course-ink:#ff997f}
+  @media(prefers-color-scheme:dark) {:global(:root:not([data-theme])) .curricula {--course-ink:#ff997f}}
+  .course-card {display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);border:1px solid var(--rule);overflow-wrap:anywhere}
+  .cover {display:flex;flex-direction:column;border-right:1px solid var(--rule)}
+  .plate {display:grid;place-items:center;flex:1;background:color-mix(in srgb,#b88945 9%,var(--bg));overflow:hidden}
+  .plate svg {width:min(100%,420px);height:clamp(160px,15vw,230px);transition:transform .7s ease}
+  .plate svg g:first-child {opacity:.54}
+  .cover:is(:hover,:focus-visible) svg {transform:rotate(-4deg) scale(1.05)}
+  .cover-copy,.contents {padding:clamp(22px,3vw,46px)}
+  .cover-copy {padding-block:26px 30px}
+  .cover-copy .meta,.start {color:var(--course-ink)}
+  .course-title {font-size:clamp(30px,3vw,48px);line-height:1.05;margin-top:10px;text-wrap:balance}
+  p {color:var(--secondary);line-height:1.55;margin-top:12px}
+  .contents {align-self:center}
+  .contents .meta {margin-bottom:18px}
+  .start {display:inline-flex;align-items:center;gap:10px;margin-top:18px;font-weight:600}
+  .start:hover,.cover:hover .course-title {text-decoration:underline;text-underline-offset:.18em;text-decoration-thickness:1px}
+  @media(max-width:760px) {
+    .course-card {grid-template-columns:minmax(0,1fr)}
+    .cover {border:0}
+    .contents {padding-top:0}
+    .meta {font-size:11px}
+  }
+</style>

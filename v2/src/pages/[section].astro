@@ -1,6 +1,8 @@
 ---
 import Shell from '../components/Shell.astro';
 import Rows from '../components/Rows.astro';
+import CourseCards from '../components/CourseCards.astro';
+import KnowledgeIndex from '../components/KnowledgeIndex.astro';
 import { sections, keys, published, sectionOf, newestPublicationFirst, type Section } from '../library';
 export function getStaticPaths() {
   return keys.map(section => ({params:{section}}));
@@ -8,12 +10,11 @@ export function getStaticPaths() {
 const section = Astro.params.section as Section;
 const entries = (await published()).filter(item => sectionOf(item)===section);
 if (section==='research') entries.sort(newestPublicationFirst);
-if (section==='courses') entries.sort((a,b)=>a.id.localeCompare(b.id,'en',{numeric:true}));
 ---
 <Shell title={sections[section]}>
-  <section class="listing">
+  {section==='knowledge' ? <KnowledgeIndex entries={entries} /> : <section class="listing">
     <h1>{sections[section]}</h1>
     {section==='research' && <p class="lede">At CEA-List and Université Paris-Saclay, I study how vision-language models connect words to visual details across space and time.</p>}
-    <Rows entries={entries} />
-  </section>
+    {section==='courses' ? <CourseCards entries={entries} /> : <Rows entries={entries} />}
+  </section>}
 </Shell>

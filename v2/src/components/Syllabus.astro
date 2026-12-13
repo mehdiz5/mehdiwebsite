@@ -1,0 +1,24 @@
+---
+import type { Curriculum } from '../curricula';
+import {url} from '../paths';
+interface Props { course:Curriculum; active?:string }
+const {course,active}=Astro.props;
+---
+<ol class="syllabus">
+  {course.chapters.map((chapter,i)=><li>
+    <a href={url('/'+chapter.id+'/')} aria-current={chapter.id===active?'page':undefined}>
+      <span class="num">{String(i+1).padStart(2,'0')}</span>
+      <span lang={chapter.data.lang} dir="auto">{chapter.data.title}</span>
+      <span aria-hidden="true">→</span>
+    </a>
+  </li>)}
+</ol>
+<style>
+  .syllabus {list-style:none;margin:0;padding:0}
+  li {border-top:1px solid var(--rule)}
+  a {display:grid;align-items:baseline;grid-template-columns:2ch 1fr auto;gap:1.1em;padding:15px 0;font:500 1rem/1.45 var(--sans);overflow-wrap:anywhere}
+  .num {font:400 13px var(--mono);color:var(--secondary)}
+  a:hover,a[aria-current] {color:var(--course-ink,var(--accent))}
+  a span:last-child {transition:transform .2s}
+  a:hover span:last-child {transform:translateX(3px)}
+</style>

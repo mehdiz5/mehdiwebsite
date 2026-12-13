@@ -1,41 +1,71 @@
 # Mehdi Zakaria Adjal
 
-[Open the site](https://mehdiz5.github.io/mehdiwebsite/) · [Authoring guide](v2/README.md) · [Deployments](https://github.com/mehdiz5/mehdiwebsite/actions/workflows/deploy.yml)
+[Live site](https://mehdiz5.github.io/mehdiwebsite/) · [Authoring guide](v2/README.md) · [Deployment history](https://github.com/mehdiz5/mehdiwebsite/actions/workflows/deploy.yml)
 
-## Publishing
+**Publish by editing Markdown and pushing to `main`.** GitHub Actions builds the pages, updates navigation and search, generates the CV PDF and checks local links before deploying.
 
-1. Create or edit Markdown in [v2/content](v2/content). Use a lowercase filename and start with a title. Use `##` headings for the outline and fenced blocks for code.
-2. Edit [profile.md](v2/profile.md) for the biography and profile links, or [cv.md](v2/cv.md) for experience, education and skills.
-3. Commit and push to `main`. GitHub Actions builds the site and the PDF, checks its local links and publishes to GitHub Pages.
+## Where to make a change
 
-For example, put this in `v2/content/writing/ai/similarity.md` and remove the draft flag when ready.
+| I want to… | Edit or create | Example |
+| --- | --- | --- |
+| Change my headline, homepage links or About text | [v2/profile.md](v2/profile.md) | [Profile fields](v2/README.md#profile-and-cv) |
+| Add a job, degree or skill | [v2/cv.md](v2/cv.md) | [CV and PDF](v2/README.md#profile-and-cv) |
+| Add a publication | [v2/content/research/](v2/content/research/) | [ECIR paper](v2/content/research/hhnet.md) |
+| Feature a paper on the homepage | Change its `priority` | [Ordering](v2/README.md#ordering-and-visibility) |
+| Add a project | [v2/content/projects/](v2/content/projects/) | [RotNet](v2/content/projects/rotnet.md) |
+| Publish a blog post | [v2/content/writing/](v2/content/writing/) under a topic | [Article template](v2/README.md#writing) |
+| Start a course or add a chapter | [v2/content/courses/](v2/content/courses/) under a course name | [Sample curriculum](v2/content/courses/representation-learning/) |
+| Write a local reference note | [v2/content/knowledge/](v2/content/knowledge/) under a topic | [Documentation layout](v2/README.md#knowledge) |
+| Add an image or download | [v2/public/](v2/public/) | [Links and images](v2/README.md#links-images-and-code) |
 
-````markdown
+## Publish a post
+
+1. Open [Writing](v2/content/writing/), choose a topic, then use **Add file → Create new file** on GitHub. You can also create the file locally. Use a lowercase name such as `attention-scores.md`.
+2. Copy the example below, replace the text and remove `draft: true` when ready.
+3. Commit to `main` on GitHub or push your local commit. Check the latest [Publish Astro run](https://github.com/mehdiz5/mehdiwebsite/actions/workflows/deploy.yml) and open [Writing](https://mehdiz5.github.io/mehdiwebsite/writing/).
+
+```markdown
 ---
-title: Comparing embeddings
+title: "How attention scores change with dimension"
+date: 2026-12-13
+tags: [Attention, Transformers]
 draft: true
 ---
 
-## Normalize each vector
+Start with the question you want to answer.
 
-```python
-from math import hypot
-length = hypot(3, 4)
+## A worked example
+
+Write the first section here.
 ```
-````
 
-A draft is hidden from the site. Anything pushed to this public repository remains readable on GitHub.
+**Visibility matters.** Drafts stay out of the rendered site. Knowledge is available in the local preview only. Files committed to this public repository remain readable on GitHub. Keep private notes, data and credentials out of Git.
 
-## Optional local preview
+## Preview and publish from PowerShell
 
-With Node 24 installed, run these commands once from the repository root.
+Start in `C:\Users\mzz30\Desktop\portfolio\mehdiwebsite`. Check `git status` first. Save work on the current branch before switching. On a fresh checkout with Node 24, install the tools once.
 
 ```powershell
+git switch main
+git pull --ff-only
 Set-Location v2
 npm.cmd ci
 npx.cmd playwright install chromium --only-shell
 ```
 
-Then run `npm.cmd run dev` in `v2` and open the local URL shown in the terminal.
+For everyday previews, run `npm.cmd run dev` from `v2`. Open the address printed in the terminal. Save any Markdown file to refresh. Stop with Ctrl+C.
 
-The previous Hugo source and its last published files are archived on the `old` and `old-pages` branches. Only `main` publishes.
+For example, from the repository root, publish one new article with these commands. Use the actual filename you created.
+
+```powershell
+git branch --show-current
+git status --short
+git add -- v2/content/writing/ai/attention-scores.md
+git diff --cached
+git commit -m "Write about attention scores"
+git push origin main
+```
+
+Check that the branch is `main` before committing. Stage any new image files too. The Quarto experiment lives on the separate local branch `feature/quarto-local`. Its Python examples stay out of the public build.
+
+See the [authoring guide](v2/README.md) for copyable templates, chapter ordering, Arabic posts, troubleshooting and project structure. The previous Hugo source and output are archived on `old` and `old-pages`.
