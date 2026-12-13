@@ -67,7 +67,7 @@ The original brush artwork is a provisional interpretation of مهدي. Pressure
 
 ## Review record
 
-The static build produced 17 pages. Twelve Playwright tests passed in headless Chromium on Windows. They cover light and dark desktop and mobile views, OS theme and toggle persistence, intro, replay, keyboard skip, reduced motion, direct links, search, menu, tablet touch emulation, no-JavaScript reading and 320px overflow on the generated routes. Homepage axe checks used WCAG 2.0 and 2.1 A/AA tags. The Arabic draft was absent from generated HTML. This does not establish full WCAG conformance or real-device and cross-browser coverage.
+The static build produced 17 pages. Thirteen Playwright tests passed in headless Chromium on Windows. They cover light and dark desktop and mobile views, OS theme, repeated theme switches, browser color-scheme overrides and toggle persistence, intro, replay, keyboard skip, reduced motion, direct links, search, menu, tablet touch emulation, no-JavaScript reading and 320px overflow on the generated routes. Homepage axe checks used WCAG 2.0 and 2.1 A/AA tags. The Arabic draft was absent from generated HTML. This does not establish full WCAG conformance or real-device and cross-browser coverage.
 
 The original signature and seal are retained. Review the opening sequence, scroll timing, homepage line and sample material. The Hugo experience page gives two different PhD start dates. Current status, affiliation, CV and contact details need confirmation before launch.
 

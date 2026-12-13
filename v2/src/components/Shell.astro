@@ -96,7 +96,9 @@ const entries = await published();
         });
       }
       theme.onclick = () => {
-        const next = getComputedStyle(root).colorScheme === 'dark' ? 'light' : 'dark';
+        const current = root.dataset.theme ??
+          (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        const next = current === 'dark' ? 'light' : 'dark';
         root.dataset.theme = next;
         try { localStorage.setItem('mza:theme',next); } catch {}
       };

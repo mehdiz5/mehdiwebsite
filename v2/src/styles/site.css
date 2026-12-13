@@ -4,7 +4,7 @@
   --sans:'DM Sans Variable',Arial,sans-serif;
   --mono:'IBM Plex Mono',monospace;
   --bg:#fff; --fg:#181818; --secondary:#50504e; --rule:#d6d6d3; --soft:#a8a8a5; --ink:none;
-  color-scheme:light;
+  color-scheme:only light;
   font-family:var(--sans); background:var(--bg); color:var(--fg);
 }
 :root[data-theme=dark] {

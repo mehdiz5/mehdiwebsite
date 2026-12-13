@@ -18,9 +18,25 @@ for (const colorScheme of ['light','dark'] as const) {
       }
       const results = await new AxeBuilder({ page }).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
       expect(results.violations.map(v=>[v.id,v.nodes.map(n=>n.target)])).toEqual([]);
-      await page.locator('#theme').click();
+      const toggle = page.locator('#theme');
+      const opposite = colorScheme === 'dark' ? 'light' : 'dark';
+      const checkTheme = async (expected: 'light'|'dark') => {
+        await expect(page.locator('html')).toHaveAttribute('data-theme',expected);
+        await expect(page.locator('html')).toHaveCSS('background-color',
+          expected === 'dark' ? 'rgb(22, 24, 22)' : 'rgb(255, 255, 255)');
+        await expect(toggle.locator(expected === 'dark' ? '.sun' : '.moon')).toBeVisible();
+        expect(await page.evaluate(()=>localStorage.getItem('mza:theme'))).toBe(expected);
+      };
+      await toggle.click();
+      await checkTheme(opposite);
+      await toggle.click();
+      await checkTheme(colorScheme);
+      await toggle.press('Enter');
+      await checkTheme(opposite);
       await page.reload();
-      await expect(page.locator('html')).toHaveAttribute('data-theme',colorScheme==='dark'?'light':'dark');
+      await checkTheme(opposite);
+      await toggle.click();
+      await checkTheme(colorScheme);
       await expect(page.locator('#skip-intro')).toBeHidden();
       if (width<500) {
         await page.locator('#menu').click();
@@ -31,6 +47,20 @@ for (const colorScheme of ['light','dark'] as const) {
     });
   }
 }
+
+test('theme selection is independent of the browser chrome color scheme',async ({page}) => {
+  await page.emulateMedia({colorScheme:'light'});
+  await page.goto('/research/');
+  // A host stylesheet can advertise both color schemes for native controls.
+  await page.addStyleTag({content:'html:root { color-scheme: light dark !important; }'});
+  const toggle = page.locator('#theme');
+  await toggle.click();
+  await expect(page.locator('html')).toHaveCSS('background-color','rgb(22, 24, 22)');
+  await toggle.click();
+  await expect(page.locator('html')).toHaveCSS('background-color','rgb(255, 255, 255)');
+  await page.goto('/about/');
+  await expect(page.locator('html')).toHaveAttribute('data-theme','light');
+});
 
 test('intro, replay, skip, fragment and reduced motion',async ({page}) => {
   await page.goto('/#research');
