@@ -6,6 +6,7 @@ import '@fontsource/ibm-plex-mono/latin-400.css';
 import '@fontsource-variable/noto-naskh-arabic';
 import '../styles/site.css';
 import Icon from './Icon.astro';
+import { frontmatter as profile } from '../../profile.md';
 import Brand from './Brand.astro';
 import { keys, sections, published, sectionOf, label } from '../library';
 const { title, description = 'Research, projects and writing by Mehdi Zakaria Adjal, AI researcher and engineer.' } = Astro.props;
@@ -29,9 +30,9 @@ const entries = await published();
         try {
           const theme = localStorage.getItem('mza:theme');
           if (theme === 'light' || theme === 'dark') root.dataset.theme = theme;
-          if (root.dataset.home === 'yes' && !location.hash && !localStorage.getItem('mza:seen:landscape')
+          if (root.dataset.home === 'yes' && !location.hash && !localStorage.getItem('mza:seen:shamsa')
             && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            localStorage.setItem('mza:seen:landscape','yes');
+            localStorage.setItem('mza:seen:shamsa','yes');
             root.classList.add('playing');
             window.introTimer = setTimeout(() => root.classList.remove('playing'), 6200);
           }
@@ -57,14 +58,16 @@ const entries = await published();
     <footer class="frame">
       <Brand />
       <span>© {new Date().getFullYear()} Mehdi Zakaria Adjal</span>
-      <a href="https://github.com/mehdiz5">GitHub <Icon name="up" size={15}/></a>
-      <a href="https://scholar.google.com/citations?user=9BigTpwAAAAJ&hl=en">Google Scholar <Icon name="up" size={15}/></a>
+      <a href={profile.github}>GitHub <Icon name="up" size={15}/></a>
+      <a href={profile.scholar}>Google Scholar <Icon name="up" size={15}/></a>
+      <a href="/cv/">CV <Icon name="arrow" size={15}/></a>
     </footer>
     <dialog aria-labelledby="search-title">
       <form method="dialog"><label id="search-title" for="query">Search the site</label><button aria-label="Close search"><Icon name="close"/></button></form>
       <input id="query" type="search" autofocus placeholder="Search titles, topics and sections" />
       <p id="count" role="status"></p>
       <div id="results">
+        <a href="/cv/">Curriculum vitae (CV)</a>
         {pages.map(page => <a href={page.url}>{page.name}</a>)}
         {entries.map(entry => <a href={'/'+entry.id+'/'} data-extra={[entry.data.tags.join(' '), label(entry), entry.data.description].join(' ')}>
           <span lang={entry.data.lang} dir="auto">{entry.data.title}</span>

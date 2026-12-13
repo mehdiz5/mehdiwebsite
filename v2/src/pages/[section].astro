@@ -11,7 +11,7 @@ const entries = (await published()).filter(item => sectionOf(item)===section);
 <Shell title={sections[section]}>
   <section class="listing">
     <h1>{sections[section]}</h1>
-    {section==='research' && <p class="lede">My research explores how large multimodal models understand space and time.</p>}
+    {section==='research' && <p class="lede">At CEA-List and Université Paris-Saclay, I study how vision-language models connect words to visual details across space and time.</p>}
     <Rows entries={entries} />
   </section>
 </Shell>

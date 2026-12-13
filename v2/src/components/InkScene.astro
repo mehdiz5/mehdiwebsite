@@ -1,15 +1,16 @@
 ---
+import Shamsa from './Shamsa.astro';
 import Gilding from './Gilding.astro';
 const birds=[[0,0,1],[-46,-23,.78],[-63,9,.56],[-101,-19,.55],[47,-31,.74],[74,-38,.46]];
 ---
 <div class="land" aria-hidden="true">
-  <div class="sunrise"></div>
   {[0,1,2].map(i=><div class={'ridge plane'+i}></div>)}
   <svg class="flock" viewBox="-130 -70 230 120" fill="currentColor" focusable="false">
     {birds.map(([x,y,s],i) => <g transform={'translate('+x+' '+y+') scale('+s+')'}>
       <path style={'--beat:'+(-.2*i)+'s'} d="M-24 -8Q-8 -7 0 1Q4 -6 23 -12Q7 -4 1 5L-2 6Q-7 -2 -24 -8"/>
     </g>)}
   </svg>
+  <Shamsa size="illumination" />
   <div class="penwork">
     <Gilding />
     <Gilding side="right"/>
@@ -32,17 +33,6 @@ const birds=[[0,0,1],[-46,-23,.78],[-63,9,.56],[-101,-19,.55],[47,-31,.74],[74,-
   .plane0 {background-image:url('/ridge-0.webp');--shift:6%;--drop:20%}
   .plane1 {background-image:url('/ridge-1.webp');--shift:14%;--drop:29%}
   .plane2 {background-image:url('/ridge-2.webp');--shift:27%;--drop:49%}
-  @property --hollow {
-    syntax:'<percentage>';
-    inherits:false;
-    initial-value:0%;
-  }
-  .sunrise {
-    position:absolute;top:50%;left:50%;width:min(72vmin,840px);aspect-ratio:1;
-    border-radius:50%;background:#b93b22;
-    mask-image:radial-gradient(circle closest-side,transparent var(--hollow),#000 calc(var(--hollow) + 1%));
-    animation:sun 1.9s cubic-bezier(.38,0,.21,1) both;
-  }
   .flock {
     position:absolute;width:16vw;left:8%;top:18%;overflow:visible;
     animation:flight 4s linear both;
@@ -65,12 +55,6 @@ const birds=[[0,0,1],[-46,-23,.78],[-63,9,.56],[-101,-19,.55],[47,-31,.74],[74,-
     22%{opacity:1}
     73%{transform:translateY(0) scale(1);opacity:1}
     100%{transform:translateY(var(--drop)) scale(1.24);opacity:0}
-  }
-  @keyframes sun {
-    0%{transform:translate(-50%,34%) scale(.35);opacity:0}
-    38%{opacity:1}
-    54%{transform:translate(-50%,-50%) scale(1);opacity:1;--hollow:0%}
-    100%{transform:translate(-50%,-50%) scale(1.04);--hollow:103%;opacity:0}
   }
   @keyframes flight {
     0%{transform:translate(-90%,48%) scale(.55);opacity:0}

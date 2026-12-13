@@ -16,7 +16,10 @@ const {title,lang,description,sample,date,tags} = entry.data;
     <p class="meta">{sample && 'Sample · '}{label(entry)}{date && section==='writing' && ' · '+date.toLocaleDateString('en-GB',{dateStyle:'long',timeZone:'UTC'})}</p>
     <div lang={lang} dir={lang==='ar'?'rtl':'ltr'}>
       <h1>{title}</h1>
-      <div class="prose"><Content /></div>
+      <div class="prose">
+        {entry.data.authors && <p>{entry.data.authors}</p>}
+        <Content />
+      </div>
     </div>
     {tags.length>0 && <p class="meta">{tags.join(' · ')}</p>}
   </article>

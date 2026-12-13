@@ -1,9 +1,10 @@
 ---
-title: "Boosting Metaheuristics with Hybridized Low-Level Machine Learning for Enhanced Performance in Flow Shop Permutation Problems."
+title: "Boosting Metaheuristics with Hybridized Low-Level Machine Learning for Enhanced Performance in Flow Shop Permutation Problems"
 date: 2023-06-06
-label: 2023
+label: Preprint · 2023
+authors: Aymene Berriche, Marwa Nair, Kamel Mohammed Yamani, Mehdi Zakaria Adjal, Sarra Bendaho, Nidhal Eddine Chenni, Malika Bessedik
+paper: https://www.researchgate.net/publication/374554197_Boosting_Metaheuristics_with_Hybridized_Low-Level_Machine_Learning_for_Enhanced_Performance_in_Flow_Shop_Permutation_Problems
 ---
-Aymene Berriche, Marwa Nair, Kamel Mohammed Yamani, Mehdi Zakaria Adjal, Sarra Bendaho, Nidhal Eddine Chenni, Malika Bessedik
 
 ## Abstract
 

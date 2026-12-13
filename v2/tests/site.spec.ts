@@ -11,6 +11,10 @@ for (const colorScheme of ['light','dark'] as const) {
       await page.locator('#skip-intro').click();
       await page.mouse.move(1,1);
       await page.evaluate(() => document.fonts.ready);
+      const seal = (await page.locator('.ink .seal').boundingBox())!;
+      const replay = (await page.locator('#replay').boundingBox())!;
+      expect(replay.y).toBeGreaterThan(seal.y + seal.height);
+      await expect(page.locator('#art .shamsa')).toHaveCSS('opacity','0.31');
       await expect(page.locator('html')).toHaveCSS('background-color',colorScheme==='dark'?'rgb(22, 24, 22)':'rgb(255, 255, 255)');
       await page.screenshot({path:'test-results/'+colorScheme+'-'+width+'.png'});
       if(width === 1440 && colorScheme === 'light') {
@@ -81,7 +85,10 @@ test('intro, replay, skip, fragment and reduced motion',async ({page}) => {
   await page.locator('#replay').click();
   await expect(skip).toBeVisible();
   await expect(page.locator('.land')).toBeVisible();
-  await page.waitForTimeout(3000);
+  await expect(page.locator('.sunrise')).toHaveCount(0);
+  await page.waitForTimeout(610);
+  await page.screenshot({path:'test-results/opening.png'});
+  await page.waitForTimeout(2350);
   await page.screenshot({path:'test-results/intro.png'});
   await expect(page.locator('.land')).toBeHidden({timeout:4000});
   await expect(skip).toBeHidden();
@@ -211,4 +218,22 @@ test('tracing the signature shows ornament, leaves ink, then clears', async ({pa
   await page.mouse.move(1,1);
   await expect(page.locator('.halo')).toBeHidden();
   await expect.poll(ink).toBe(false);
+});
+
+test('homepage profile links, signature and downloadable CV', async ({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/');
+  await expect(page.locator('.hero [lang="ar"], .section-heading [lang="ar"]')).toHaveCount(0);
+  await expect(page.locator('#art .shamsa')).toBeVisible();
+  const links = page.locator('.profiles a');
+  await expect(links.nth(0)).toHaveAttribute('href','https://github.com/mehdiz5');
+  await expect(links.nth(1)).toHaveAttribute('href',/^https:\/\/scholar\.google\.com\/citations\?user=9BigTpwAAAAJ/);
+  await links.nth(2).click();
+  await expect(page).toHaveURL(/\/cv\/$/);
+  await expect(page.locator('.sheet')).toHaveCount(2);
+  await expect(page.locator('.cv')).toContainText('CombiLatent');
+  const url = await page.locator('.cv a[download]').getAttribute('href');
+  const pdf = await page.request.get(url!);
+  expect(pdf.ok()).toBe(true);
+  expect((await pdf.body()).subarray(0,5).toString()).toBe('%PDF-');
 });

@@ -1,0 +1,108 @@
+---
+import Shell from '../components/Shell.astro';
+import { frontmatter as profile } from '../../profile.md';
+import { frontmatter as cv, Content } from '../../cv.md';
+import { published, sectionOf, label } from '../library';
+const entries = await published();
+const papers = entries.filter(entry=>sectionOf(entry)==='research' && !entry.data.sample);
+const groups = [{title:'Experience', items:cv.experience}, {title:'Education', items:cv.education}];
+type Position = {role:string; place:string; dates:string; detail:string};
+---
+<Shell title="Curriculum vitae" description={cv.focus}>
+  <article class="cv">
+    <div class="cv-nav">
+      <a href="/about/">← About</a>
+      <a href="/Mehdi-Zakaria-Adjal-CV.pdf" download>Download PDF ↓</a>
+    </div>
+    <div class="sheet">
+      <div class="folio"><img src="/favicon.svg" width="27" height="27" alt=""/>Curriculum vitae <b>Experience &amp; education</b></div>
+      <h1>Mehdi Zakaria Adjal</h1>
+      <p class="position">{profile.role} · {cv.position}</p>
+      <div class="contact">
+        <a href={profile.github}>GitHub</a>
+        <a href={profile.scholar}>Google Scholar</a>
+        <a href={profile.linkedin}>LinkedIn</a>
+        <a href={profile.orcid}>ORCID 0009-0008-2241-7866</a>
+      </div>
+      <p class="focus">{cv.focus}</p>
+      {groups.map(group=><section>
+        <h2>{group.title}</h2>
+        {group.items.map((item:Position)=><div class="job">
+          <div class="when">{item.dates}</div>
+          <div><h3>{item.role}</h3><p class="place">{item.place}</p><p>{item.detail}</p></div>
+        </div>)}
+      </section>)}
+    </div>
+    <div class="sheet">
+      <div class="folio"><img src="/favicon.svg" width="27" height="27" alt=""/>Mehdi Zakaria Adjal <b>Research &amp; projects</b></div>
+      <section class="pubs">
+        <h2>Publications and preprints</h2>
+        {papers.map(({data},i)=><div class="paper">
+          <div class="when">{label(papers[i])}</div>
+          <div>
+            <h3>{data.paper ? <a href={data.paper}>{data.title}</a> : data.title}</h3>
+            {data.authors && <p>{data.authors}</p>}
+          </div>
+        </div>)}
+      </section>
+      <section class="projects">
+        <h2>Selected projects</h2>
+        {entries.filter(item=>sectionOf(item)==='projects' && !item.data.sample && item.data.cv).map(({data})=>
+          <p><strong>{data.repo ? <a href={data.repo}>{data.title}</a> : data.title}</strong> · {data.cv}</p>)}
+      </section>
+      <div class="skills"><Content /></div>
+    </div>
+  </article>
+</Shell>
+<style>
+  .cv {max-width:890px;margin:2.5rem auto 7rem;font-size:17px;line-height:1.48;overflow-wrap:anywhere}
+  .cv-nav,.folio,.contact {display:flex;align-items:center;gap:1em;flex-wrap:wrap}
+  .cv-nav {justify-content:space-between;font-size:15px;margin-bottom:3.5rem}
+  .cv-nav a:last-child {padding:.6em 1em;border:1px solid var(--soft)}
+  .folio,.when {font:400 .73em/1.45 var(--mono);letter-spacing:.05em;text-transform:uppercase}
+  .folio {border-bottom:1px solid var(--rule);padding-bottom:.9em}
+  .folio img {transform:rotate(-5deg)}
+  .folio b {margin-left:auto;font-weight:400;color:var(--secondary)}
+  .sheet + .sheet {margin-top:4em}
+  h1 {font-size:clamp(42px,5.2vw,77px);margin:.47em 0 .1em}
+  .position {font-weight:550}
+  .focus {font:italic 400 1.55em/1.22 var(--serif);max-width:34em}
+  .contact {margin:.85em 0 1.45em;gap:.45em 1.6em;font-size:.88em}
+  a:hover,.contact a {text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.24em}
+  .cv :global(h2) {font-size:2em;margin:1.3em 0 .62em;border-bottom:1px solid var(--rule);padding-bottom:.22em}
+  .job,.paper {display:grid;grid-template-columns:22% minmax(0,1fr);column-gap:1.2em;break-inside:avoid;margin:0 0 1.4em}
+  .when {padding-top:.36em;color:var(--secondary)}
+  h3 {font:600 1.08em/1.25 var(--sans);letter-spacing:-.015em}
+  .paper h3 {font:500 1.32em/1.1 var(--serif)}
+  .place {font-weight:525;margin:.14em 0}
+  .job p:last-child,.paper p {color:var(--secondary);font-size:.95em}
+  .paper p {margin-top:.38em}
+  .projects p,.skills :global(p) {margin:.48em 0;break-inside:avoid}
+  @media screen and (max-width:680px) {
+    .cv {font-size:16px;margin-top:1.3rem}
+    .folio b {display:none}
+    .job,.paper {display:block}
+    .when {margin-bottom:.45em}
+  }
+  @page {size:A4;margin:14mm 17mm}
+  @media print {
+    :global(html:root) {--fg:#181818;--bg:#fff;--secondary:#414141;--rule:#aaa;background:white;color:#181818;color-scheme:only light}
+    :global(body > header),:global(body > footer),:global(body > dialog),:global(.skip),.cv-nav {display:none!important}
+    :global(main.frame) {width:100%;max-width:none}
+    .cv {font-size:10.2pt;line-height:1.35;margin:0;max-width:none;print-color-adjust:exact}
+    .folio {font-size:8pt}
+    .folio img {width:21pt;height:21pt;transform:none}
+    h1 {font-size:36pt}
+    .focus {font-size:15pt}
+    .sheet + .sheet {margin-top:0;break-before:page;padding-top:2pt}
+    .cv :global(h2) {font-size:19pt;margin:17pt 0 9pt;break-after:avoid}
+    .when {font-size:8pt;color:#86351f}
+    .job,.paper {margin-bottom:8pt}
+    .skills :global(strong) {display:inline-block;min-width:94pt}
+    .pubs .when {letter-spacing:0}
+    .contact {margin-bottom:1.15em}
+    .paper {margin-bottom:14pt}
+    .paper h3 {font-size:13pt}
+    .paper a,.projects a {color:#642615}
+  }
+</style>

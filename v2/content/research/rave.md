@@ -4,8 +4,9 @@ date: 2025-12-07
 label: NeurIPS Workshop · 2025
 priority: 20
 tags: [BERT²S, Time series, Language models, Explainability]
+authors: Mehdi Zakaria Adjal, Faïcel Chamroukhi
+paper: https://hal.science/hal-05403229
 ---
-Mehdi Zakaria Adjal, Faïcel Chamroukhi
 
 ## BERT²S at NeurIPS 2025
 

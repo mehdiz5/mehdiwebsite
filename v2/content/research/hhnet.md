@@ -4,8 +4,9 @@ date: 2025-04-06
 label: ECIR · 2025
 priority: 10
 tags: [Image retrieval, Deep hashing, HHNet]
+authors: Aymene Berriche, Mehdi Zakaria Adjal, Riyadh Baghdadi
+paper: https://doi.org/10.1007/978-3-031-88711-6_28
 ---
-Aymene Berriche, Mehdi Zakaria Adjal, Riyadh Baghdadi
 
 ## Abstract
 

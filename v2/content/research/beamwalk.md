@@ -1,9 +1,10 @@
 ---
-title: "A Novel Hybrid Approach Combining Beam Search and DeepWalk for Community Detection in Social Networks."
+title: "A Novel Hybrid Approach Combining Beam Search and DeepWalk for Community Detection in Social Networks"
 date: 2023-06-06
 label: WEBIST · 2023
+authors: Aymene Berriche, Marwa Nair, Kamel Mohammed Yamani, Mehdi Zakaria Adjal, Sarra Bendaho, Nidhal Eddine Chenni, Fatima Benbouzid-Si Tayeb, Malika Bessedik
+paper: https://www.scitepress.org/Papers/2023/122315/122315.pdf
 ---
-Aymene Berriche, Marwa Nair, Kamel Mohammed Yamani, Mehdi Zakaria Adjal, Sarra Bendaho, Nidhal Eddine Chenni, Fatima Benbouzid-Si Tayeb, Malika Bessedik
 
 ## Abstract
 

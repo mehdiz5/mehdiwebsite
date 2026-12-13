@@ -1,7 +1,7 @@
 ---
 import InkScene from '../components/InkScene.astro';
 import Gilding from '../components/Gilding.astro';
-import Reed from '../components/Reed.astro';
+import Shamsa from '../components/Shamsa.astro';
 import BrushTrail from '../components/BrushTrail.astro';
 import Shell from '../components/Shell.astro';
 import { frontmatter as profile } from '../../profile.md';
@@ -31,10 +31,18 @@ const gestures = [
       <p class="meta role">{profile.role}</p>
       <h1>Mehdi Zakaria<br/>Adjal</h1>
       <p class="line">{profile.line}</p>
-      <a class="explore" href="#research"><span><Icon name="down" size={19}/></span>Explore research</a>
+      <div class="actions">
+        <a class="explore" href="#research"><span><Icon name="down" size={19}/></span>Explore research</a>
+        <div class="profiles">
+          <a href={profile.github}>GitHub <Icon name="up" size={14}/></a>
+          <a href={profile.scholar}>Google Scholar <Icon name="up" size={14}/></a>
+          <a href="/cv/">CV <Icon name="arrow" size={15}/></a>
+        </div>
+      </div>
     </div>
     <div class="study">
       <div id="art" aria-hidden="true">
+        <Shamsa />
         <div class="halo"><Gilding /><Gilding side="right"/></div>
         <div class="ink">
           <svg class="impression" viewBox="0 0 640 600" focusable="false">
@@ -56,8 +64,7 @@ const gestures = [
       <button id="replay"><Icon name="replay" size={16}/>Replay intro</button>
     </div>
   </div>
-  {keys.map((key,i) => <section id={key} class="shelf">
-    <Reed flip={i%2===1}/>
+  {keys.map(key => <section id={key} class="shelf">
     <div class="section-heading">
       <h2>{key==='research'?'Selected research':sections[key]}</h2>
       <a href={'/'+key+'/'}>All {sections[key].toLowerCase()} <Icon name="arrow" size={18}/></a>
@@ -151,7 +158,19 @@ const gestures = [
   .role::before {content:''; width:37px; height:1px; background:currentColor}
   h1 { font-size:clamp(60px,6.82vw,113px); margin:.38em 0 .28em -.045em; line-height:.98; letter-spacing:-.026em; font-weight:430; white-space:nowrap }
   .line {font:italic 380 clamp(20px,1.76vw,30px)/1.33 var(--serif); letter-spacing:-.017em; color:var(--secondary); margin:0; max-width:19em; text-wrap:balance}
-  .explore { display:inline-flex; align-items:center; gap:14px; font-size:15px; font-weight:550; margin-top:clamp(36px,3.4vw,58px) }
+  .actions,.profiles,.profiles a {display:flex;align-items:center}
+  .actions {flex-wrap:wrap;gap:10px 23px;margin-top:clamp(27px,3vw,48px)}
+  .explore {display:inline-flex;align-items:center;gap:11px;font-size:15px;font-weight:550}
+  .profiles {gap:19px;font-size:14px;font-weight:500}
+  .profiles::before {content:"";height:20px;border-left:1px solid var(--rule)}
+  .profiles a {gap:3px;padding-block:10px}
+  .profiles a:hover {text-decoration:underline;text-underline-offset:4px}
+  .profiles a :global(svg) {transition:translate .22s}
+  .profiles a:is(:hover,:focus-visible) :global(svg) {translate:2px -2px}
+  @media(max-width:1170px) {
+    .actions {flex-direction:column;align-items:flex-start}
+    .profiles::before {display:none}
+  }
   .explore span { width:40px; height:40px; display:grid; place-items:center; border:1px solid var(--soft); border-radius:50%; transition:.25s }
   .explore:hover span,.explore:focus-visible span { background:var(--fg); color:var(--bg); border-color:transparent }
   .study {position:relative; width:100%; align-self:center}
@@ -162,7 +181,7 @@ const gestures = [
   :global(.playing) path {stroke-dasharray:1 1; animation:write var(--length) var(--delay) cubic-bezier(.45,0,.4,1) both}
   @keyframes write {0%{stroke-dashoffset:1;opacity:0}3%{opacity:1}100%{stroke-dashoffset:0}}
   .seal {inset: auto 19% 17% auto; width:6.5%; filter:none; transform:rotate(-5deg)}
-  #replay {display:none; position:absolute; bottom:-1rem; right:0; align-items:center; gap:9px; font-size:13px; min-height:44px; color:var(--secondary)}
+  #replay {display:none; position:absolute; bottom:calc(10% - 30px); right:0; align-items:center; gap:9px; font-size:13px; min-height:44px; color:var(--secondary)}
   #replay:hover {color:var(--fg)}
   :global(.js) #replay {display:flex}
   .shelf {position:relative; border-top:1px solid var(--rule); padding:42px 0 78px; scroll-margin-top:20px}
@@ -198,15 +217,15 @@ const gestures = [
     }
     .painted::before {
       top:0; transform:translateY(-50%);
-      width:100%; height:clamp(24px,3.6vw,58px);
-      background:var(--fg); animation:sweep .84s both;
+      width:100%; height:clamp(12px,1.48vw,23px);
+      background:color-mix(in srgb,var(--fg) 78%,var(--bg)); animation:sweep .84s both;
     }
     .shelf:nth-of-type(even) .painted::before {
       transform:translateY(-50%) scale(-1,1);
     }
     .painted h2::after {
-      width:103%; height:.46em; bottom:-.34em;
-      background:#b53c24; animation:sweep .66s .26s both;
+      width:76%; height:.25em; bottom:-.22em;
+      background:color-mix(in srgb,#a93822 73%,var(--bg)); animation:sweep .66s .26s both;
     }
   }
   @keyframes sweep {
@@ -219,8 +238,8 @@ const gestures = [
       content:'';position:absolute;left:0;pointer-events:none;
       mask:url('/ink-4.webp') center/100% 100% no-repeat;
     }
-    .shelf::before {top:0;transform:translateY(-50%);width:100%;height:clamp(24px,3.6vw,58px);background:var(--fg)}
-    .section-heading h2::after {bottom:-.34em;height:.46em;width:103%;background:#b53c24}
+    .shelf::before {top:0;transform:translateY(-50%);width:100%;height:clamp(12px,1.48vw,23px);background:var(--fg)}
+    .section-heading h2::after {bottom:-.22em;height:.25em;width:76%;background:color-mix(in srgb,#a93822 73%,var(--bg))}
   }
   .section-heading {display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:28px}
   .section-heading a {display:flex; align-items:center; gap:10px; font-size:14px; font-weight:550; white-space:nowrap}
@@ -237,10 +256,12 @@ const gestures = [
     .role {font-size:11px; gap:11px}
     .role::before {width:26px}
     .line {font-size:clamp(19px,4.7vw,24px); max-width:19em}
-    .explore {margin-top:25px;font-size:14px;gap:10px}
+    .actions {margin-top:20px;gap:5px}
+    .profiles {gap:18px;font-size:13px}
+    .explore {font-size:14px;gap:10px}
     .explore span {width:34px; height:34px}
     .study {width:min(100%,425px)}
-    #replay {bottom:-18px; font-size:12px}
+    #replay {font-size:12px}
     .shelf {padding:29px 0 52px}
     .section-heading {margin-bottom:18px}
     .section-heading a {font-size:12px; gap:5px}
@@ -268,7 +289,8 @@ const gestures = [
   :global(.playing) .identity > * {animation:arrive .67s 4.02s cubic-bezier(.16,1,.29,1) both}
   :global(.playing) h1 {animation-delay:4.11s}
   :global(.playing) .line {animation-delay:4.18s}
-  :global(.playing) .explore {animation-delay:4.28s}
+  :global(.playing) .actions {animation-delay:4.28s}
+  :global(.playing) #replay {animation:arrive .55s 4.5s both}
   @keyframes arrive {
     from {opacity:0;transform:translateY(25px);clip-path:inset(0 0 100% 0)}
     to {opacity:1;transform:none;clip-path:inset(-25%)}

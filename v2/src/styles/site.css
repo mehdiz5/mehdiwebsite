@@ -127,8 +127,8 @@ dialog label {font:480 28px var(--serif)}
   .rows .meta {grid-column:1/-1;font-size:11px}
   .rows svg {width:20px}
   h2 {font-size:clamp(24px,6.3vw,34px)}
-  footer > span {flex:1;min-width:170px;font-size:12px}
-  footer > a:not(.brand) {flex-basis:40%}
+  footer > span {flex:1 0 calc(100% - 132px);min-width:170px;font-size:12px}
+  footer > a:not(.brand) {flex-basis:auto}
   dialog {padding:14px}
   #results small {white-space:normal}
 }
@@ -140,15 +140,15 @@ dialog label {font:480 28px var(--serif)}
 /* Keep the expressive link treatment local to the front page. */
 @media(prefers-reduced-motion:no-preference) {
   [data-home=yes] nav a::after {
-    height:8px; bottom:1px; background:#b43d25;
+    height:5px; bottom:3px; background:#b43d25;
     mask:url('/ink-4.webp') center/100% 100% no-repeat;
     transition:transform .38s cubic-bezier(.2,.8,.25,1);
   }
   [data-home=yes] nav a:focus-visible::after {transform:scaleX(1)}
   .shelf .rows a {position:relative}
   .shelf .rows a::after {
-    content:''; position:absolute; top:50%; right:-10px;
-    width:46px;height:46px; pointer-events:none;
+    content:''; position:absolute; top:50%; right:-8px;
+    width:40px;height:40px; pointer-events:none;
     background:#b83f23; mask:url('/ink-3.webp') center/contain no-repeat;
     transform:translateY(-50%) rotate(-80deg) scale(.5);opacity:0;
     transition:transform .5s cubic-bezier(.2,.8,.25,1),opacity .25s;
@@ -160,7 +160,7 @@ dialog label {font:480 28px var(--serif)}
   .shelf .rows .entry {transition:transform .36s}
   .shelf .rows a:is(:hover,:focus-visible) .entry {text-decoration:none;transform:translateX(7px)}
   .shelf .rows .meta::after {
-    content:'';display:block;width:min(90%,105px);height:9px;
+    content:'';display:block;width:min(78%,85px);height:5px;
     background:#b43d25;mask:url('/ink-4.webp') center/100% 100% no-repeat;
     transform-origin:left;transform:scaleX(0);transition:transform .42s;
   }

@@ -6,6 +6,10 @@ const library = defineCollection({
   loader: glob({ base: './content', pattern: '**/*.md' }),
   schema: z.object({
     title: z.string().trim().min(1),
+    cv: z.string().optional(),
+    repo: z.string().url().optional(),
+    authors: z.string().optional(),
+    paper: z.string().url().optional(),
     description: z.string().optional(),
     date: z.coerce.date().optional(),
     priority: z.number().int().nonnegative().default(0),
