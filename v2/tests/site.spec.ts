@@ -204,6 +204,29 @@ test('scroll paints a divider without blocking reading or reduced motion', async
   expect(await page.locator('#writing').evaluate(el=>el.getAnimations({subtree:true}).length)).toBe(0);
 });
 
+test('the intro and hover draw the same open ring with a rising tip',async ({page})=>{
+  await page.goto('/');
+  for(const selector of ['.enso', '.hover-ring']){
+    if(selector==='.hover-ring'){
+      await page.locator('#skip-intro').click();
+      await page.locator('#art').hover();
+    }
+    const ring=page.locator(selector);
+    await expect(ring).toBeVisible();
+    const shape=await ring.locator('path').first().evaluate((path:SVGPathElement)=>{
+      const length=path.getTotalLength();
+      const start=path.getPointAtLength(0);
+      const end=path.getPointAtLength(length);
+      const before=path.getPointAtLength(length-58);
+      return {gap:Math.hypot(end.x-start.x,end.y-start.y),rise:before.y-end.y,
+        animated:path.getAnimations().some(a=>a.effect?.getTiming().duration)};
+    });
+    expect(shape.gap).toBeGreaterThan(80);
+    expect(shape.rise).toBeGreaterThan(15);
+    expect(shape.animated).toBe(true);
+  }
+});
+
 test('tracing the signature shows ornament, leaves ink, then clears', async ({page})=>{
   await page.goto('/');
   await page.locator('#skip-intro').click();

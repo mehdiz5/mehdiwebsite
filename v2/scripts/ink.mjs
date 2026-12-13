@@ -19,13 +19,14 @@ const strokes = [
   ],
 ];
 
-// Separate plates for the opening circle and section dividers.
+// Separate plates for the open brush ring and section dividers.
 // Keep the three original impressions and their seeds independent of these.
 strokes.push([
-  [[500,117,31],[540,187,46],[557,306,41],[533,422,38],[436,521,31],
+  [[513,164,33],[545,223,45],[557,306,41],[533,422,38],[436,521,31],
    [295,553,24],[161,508,19],[72,400,20],[52,287,26],[95,157,30],
-   [202,71,22],[339,47,16],[460,83,9],[526,149,0]],
+   [202,71,22],[307,49,18],[381,60,14],[429,64,9],[463,56,4],[492,36,0]],
   [[88,464,0],[51,378,4],[41,281,3],[73,176,1],[159,85,0]],
+  [[278,62,0],[341,66,2],[405,77,2.2],[448,71,1],[479,54,0]],
 ], [
   [[21,52,7],[83,43,17],[241,37,12],[448,37,8],[722,40,6],[924,35,3],[1185,24,0]],
   [[46,64,0],[204,55,2],[551,48,1],[720,45,0]],
@@ -70,9 +71,12 @@ function paint({paths, layer}) {
       const off = r*(1+(loose ? .49*rand()**4 : 0));
       const color = Math.floor(8+rand()**4*42);
       g.strokeStyle = 'rgb('+color+','+color+','+(color-1)+')';
-      const from = Math.round(n*rand()*.05*(1.2+.28*gap));
+      const ring = layer===3 && path===paths[0];
+      const from = Math.round(n*rand()*(ring ? .023 : .05)*(1.2+.28*gap));
       const dry = (layer===2 && n>240) || layer>=3;
-      const to = n-Math.round(n*rand()**1.2*(dry ? .24 : .028)*(1.1-.3*gap));
+      // Keep a few loaded bristles together through the last upward flick.
+      const lift = ring ? .04 + .13*edge : dry ? .24 : .028;
+      const to = n-Math.round(n*rand()**1.2*lift*(1.1-.3*gap));
       const width = (.48+rand()**2*2.3)*(loose ? .42 : 1);
       const alpha = rand()*.65+.15;
       let drift = 0;
@@ -98,7 +102,7 @@ function paint({paths, layer}) {
     [[579,270,32,47,4]],
     [[426,107,35,41,4],[269,180,36,35,3]],
     [[145,436,48,51,5],[48,384,25,48,3],[348,426,30,39,3]],
-    [[500,134,44,95,5],[110,149,59,70,4],[410,523,43,47,5],[86,388,38,41,3]],
+    [[525,194,34,69,5],[110,149,59,70,4],[410,523,43,47,5],[86,388,38,41,3],[456,55,19,12,1.8]],
     [[87,45,18,42,3],[242,31,18,28,2],[656,36,21,12,1.3]],
   ];
   g.fillStyle='#10100f';
@@ -122,6 +126,7 @@ const browser = await chromium.launch();
 try {
   const page = await browser.newPage();
   for (const [layer,paths] of strokes.entries()) {
+    if (process.argv.includes('--ring') && layer!==3) continue;
     const data = await page.evaluate(paint,{paths,layer});
     await writeFile('public/ink-'+layer+'.webp', Buffer.from(data,'base64'));
   }

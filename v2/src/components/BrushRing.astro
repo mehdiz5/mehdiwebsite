@@ -1,0 +1,57 @@
+---
+const { intro = false } = Astro.props;
+const sweep = 'M495 132 C542 189 558 239 557 306 C557 455 445 555 295 553 C157 551 48 443 52 287 C56 143 168 48 307 49 C361 49 387 65 429 64 Q463 63 497 32';
+---
+<svg class:list={['brush-ring', intro ? 'enso' : 'hover-ring']} viewBox="0 0 600 600"
+  aria-hidden="true" focusable="false">
+  <!-- The wide stroke only reveals the bristle texture. Leave the two ends
+       separate, following the final lift in scripts/ink.mjs. -->
+  <g fill="none" stroke="currentColor">
+    <path d={sweep} pathLength="1" stroke-width="158"/>
+    <!-- Stagger the wet bristles at the leading edge of the reveal. -->
+    <g stroke-linecap="round">
+      <path d={sweep} pathLength="1" stroke-width="21" style="--crown:.098;--lift:.039" />
+      <path d={sweep} pathLength="1" stroke-width="7" transform="translate(2 -4)" style="--crown:.09;--lift:.031" />
+      <path d={sweep} pathLength="1" stroke-width="3" transform="translate(-1 6)" style="--crown:.093;--lift:.034" />
+    </g>
+  </g>
+</svg>
+<style>
+  .brush-ring {
+    pointer-events:none;
+    mask:url('/ink-3.webp') center / contain no-repeat;
+  }
+  .brush-ring path {
+    stroke-dasharray:1 1;
+    animation:brush var(--duration) var(--wait,0s) both;
+  }
+  /* Press, sweep, ease into the crown, then lift off the surface. */
+  @keyframes brush {
+    0%   {stroke-dashoffset:1;animation-timing-function:cubic-bezier(.37,.04,.49,.95)}
+    70%  {stroke-dashoffset:var(--crown,.105);animation-timing-function:ease-out}
+    83%  {stroke-dashoffset:var(--lift,.046);animation-timing-function:cubic-bezier(.45,0,.35,1)}
+    100% {stroke-dashoffset:0}
+  }
+  .enso {display:none}
+  :global(.playing) .enso {
+    display:block;position:fixed;z-index:11;
+    top:50%;left:50%;width:min(92vmin,1068px);
+    color:#a93822;--duration:1.57s;--wait:.73s;
+    animation:orbit 4.59s both;
+  }
+  @keyframes orbit {
+    0%,16% {transform:translate(-50%,-50%) rotate(-38deg) scale(.92)}
+    38% {transform:translate(-50%,-50%) rotate(2deg) scale(.99)}
+    74% {opacity:1;transform:translate(-50%,-50%) rotate(7deg) scale(1)}
+    100% {opacity:0;transform:translate(-50%,-50%) rotate(42deg) scale(3.2)}
+  }
+  .hover-ring {
+    position:absolute;inset:0;width:100%;height:100%;
+    color:#b23c24;--duration:.98s;
+    animation:land .72s cubic-bezier(.17,.73,.16,1) both;
+  }
+  @keyframes land {
+    from {transform:rotate(-26deg) scale(.77);opacity:0}
+    to {transform:rotate(4deg) scale(1);opacity:1}
+  }
+</style>

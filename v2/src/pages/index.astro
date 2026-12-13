@@ -1,6 +1,7 @@
 ---
 import { url } from '../paths';
 import InkScene from '../components/InkScene.astro';
+import BrushRing from '../components/BrushRing.astro';
 import Gilding from '../components/Gilding.astro';
 import Shamsa from '../components/Shamsa.astro';
 import BrushTrail from '../components/BrushTrail.astro';
@@ -23,10 +24,7 @@ const gestures = [
 ---
 <Shell>
   <InkScene />
-  <svg class="enso" viewBox="0 0 600 600" aria-hidden="true" focusable="false">
-    <circle cx="300" cy="300" r="249" transform="rotate(-48 300 300)"
-      fill="none" stroke="#a93822" stroke-width="192" pathLength="1" />
-  </svg>
+  <BrushRing intro />
   <div class="hero">
     <div class="identity">
       <p class="meta role">{profile.role}</p>
@@ -44,7 +42,7 @@ const gestures = [
     <div class="study">
       <div id="art" aria-hidden="true">
         <Shamsa />
-        <div class="halo"><Gilding /><Gilding side="right"/></div>
+        <div class="halo"><BrushRing /><Gilding /><Gilding side="right"/></div>
         <div class="ink">
           <svg class="impression" viewBox="0 0 640 600" focusable="false">
             <defs>
@@ -179,7 +177,7 @@ const gestures = [
   .ink {position:absolute; inset:0; transition:transform .48s ease-out}
   .impression,img {position:absolute; inset:0; width:100%; height:auto; filter:var(--ink); pointer-events:none}
   .impression {overflow:visible}
-  :global(.playing) path {stroke-dasharray:1 1; animation:write var(--length) var(--delay) cubic-bezier(.45,0,.4,1) both}
+  :global(.playing) .impression path {stroke-dasharray:1 1; animation:write var(--length) var(--delay) cubic-bezier(.45,0,.4,1) both}
   @keyframes write {0%{stroke-dashoffset:1;opacity:0}3%{opacity:1}100%{stroke-dashoffset:0}}
   .seal {inset: auto 19% 17% auto; width:6.5%; filter:none; transform:rotate(-5deg)}
   #replay {display:none; position:absolute; bottom:calc(10% - 30px); right:0; align-items:center; gap:9px; font-size:13px; min-height:44px; color:var(--secondary)}
@@ -192,20 +190,11 @@ const gestures = [
     :global(html:not(.playing)) #art.tracing .halo {
       display:block;position:absolute;inset:-3%;pointer-events:none;
     }
-    .halo::before {
-      content:''; position:absolute;inset:0; background:#b23c24;
-      mask:url('/ink-3.webp') center/contain no-repeat;
-      animation:circle-in .8s cubic-bezier(.17,.73,.16,1) both;
-    }
     .halo :global(.gilding) {position:absolute;width:42%;bottom:0;left:0;--start:.06s}
     .halo :global(.right) {bottom:auto;left:auto;right:0;top:0}
     .ink {transition:transform .42s ease-out,scale .65s cubic-bezier(.16,1,.3,1)}
     :global(html:not(.playing)) #art.tracing .ink {scale:.69}
     :global(html:not(.playing)) #art.tracing .seal {animation:stamp .4s .43s both}
-  }
-  @keyframes circle-in {
-    from {transform:rotate(-52deg) scale(.65);opacity:0;clip-path:inset(0 0 100% 0)}
-    to {transform:rotate(4deg) scale(1);opacity:1;clip-path:inset(0)}
   }
   @media(prefers-reduced-motion:no-preference) {
     .shelf:has(.painted) {border-top-color:transparent}
@@ -266,23 +255,6 @@ const gestures = [
     .shelf {padding:29px 0 52px}
     .section-heading {margin-bottom:18px}
     .section-heading a {font-size:12px; gap:5px}
-  }
-  .enso {display:none}
-  :global(.playing) .enso {
-    display:block; position:fixed; pointer-events:none; z-index:11;
-    top:50%; left:50%; width:min(92vmin,1068px); overflow:visible;
-    mask:url('/ink-3.webp') center / contain no-repeat;
-    animation:orbit 4.59s both;
-  }
-  :global(.playing) .enso circle {
-    stroke-dasharray:1 1;
-    animation:write 1.28s .73s cubic-bezier(.32,.04,.18,1) both;
-  }
-  @keyframes orbit {
-    0%,16% {transform:translate(-50%,-50%) rotate(-38deg) scale(.92)}
-    38% {transform:translate(-50%,-50%) rotate(2deg) scale(.99)}
-    74% {opacity:1;transform:translate(-50%,-50%) rotate(7deg) scale(1)}
-    100% {opacity:0;transform:translate(-50%,-50%) rotate(42deg) scale(3.2)}
   }
   :global(.playing) #art {z-index:12; animation:settle 5s both; pointer-events:none}
   :global(.playing) .ink {transform:none!important}
