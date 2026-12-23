@@ -4,6 +4,7 @@ description: Train a linear probe, test it against a baseline and learn what its
 label: Intermediate
 tags: [Machine learning, Python]
 sample: true
+draft: true
 ---
 
 A frozen encoder turns each image into a vector. Can a simple classifier use those vectors to tell two classes apart? In this short course, you’ll design a test, compare two encoders and interpret the result.

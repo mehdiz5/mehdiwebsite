@@ -14,9 +14,27 @@
 | Feature a paper on the homepage | Change its `priority` | [Ordering](v2/README.md#ordering-and-visibility) |
 | Add a project | [v2/content/projects/](v2/content/projects/) | [RotNet](v2/content/projects/rotnet.md) |
 | Publish a blog post | [v2/content/writing/](v2/content/writing/) under a topic | [Article template](v2/README.md#writing) |
-| Start a course or add a chapter | [v2/content/courses/](v2/content/courses/) under a course name | [Sample curriculum](v2/content/courses/representation-learning/) |
+| Start a course or add a chapter | [v2/content/courses/](v2/content/courses/) under a course name | [Course guide and draft settings](#create-or-update-a-course) |
 | Write a local reference note | [v2/content/knowledge/](v2/content/knowledge/) under a topic | [Documentation layout](v2/README.md#knowledge) |
 | Add an image or download | [v2/public/](v2/public/) | [Links and images](v2/README.md#links-images-and-code) |
+
+## Create or update a course
+
+**To publish a normal course, leave out both `draft` and `sample`.** If you're working locally, you can preview it before you push. The live site only changes after a commit reaches `main` and GitHub Pages deploys it.
+
+| What you want | What to put between the `---` lines |
+| --- | --- |
+| See the course locally while you write | Omit both flags. Keep your changes local until you're ready. |
+| Push an unfinished course but hide it from the website | Put `draft: true` in the course’s `index.md`. This hides all its chapters, even locally. |
+| Keep the course live while you write one chapter | Put `draft: true` only in the unfinished chapter if you plan to push it. |
+| Publish the course or chapter | Remove `draft: true` from the page and make sure the overview is visible. |
+| Show an example with a **Sample** label | Use `sample: true`. Visitors can read it. |
+
+**For example**, [Agentic Memory](v2/content/courses/agentic-memory/) has an [overview](v2/content/courses/agentic-memory/index.md) and eight numbered chapter files. To add chapter 9, create `09-multi-agent-memory.md` in that same folder. Leave `index.md` alone. The site updates the chapter count and navigation for you.
+
+[Follow the course guide](v2/README.md#courses) for copyable files, a chapter 9 walkthrough, local preview, downloads and publishing from GitHub or PowerShell.
+
+**A draft is still public on GitHub if you push it.** Files under `v2/public/` also get deployed even if the course is hidden. Keep private material outside the public repository.
 
 ## Publish a post
 

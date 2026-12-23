@@ -12,6 +12,7 @@ const library = defineCollection({
     authors: z.string().optional(),
     paper: z.string().url().optional(),
     description: z.string().optional(),
+    cover: z.string().regex(/^\/(?!\/).+/).optional(),
     date: z.coerce.date().optional(),
     priority: z.number().int().nonnegative().default(0),
     label: z.union([z.string(), z.number()]).transform(String).optional(),

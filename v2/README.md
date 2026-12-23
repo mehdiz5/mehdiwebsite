@@ -12,7 +12,7 @@ v2/
 │   ├── research/hhnet.md          Publication and CV entry
 │   ├── projects/rotnet.md         Project and optional CV entry
 │   ├── writing/ai/                Blog posts grouped by topic
-│   ├── courses/representation-learning/
+│   ├── courses/representation-learning/   Hidden draft
 │   │   ├── index.md               Cover text and course overview
 │   │   ├── 01-linear-probe.md     First chapter
 │   │   ├── 02-baselines.md
@@ -55,41 +55,160 @@ The folder supplies the category. Use `category` to override it, or `label` for 
 
 ## Courses
 
-Each folder under `content/courses/` gives one curriculum card. To start a course called Optimization, create `content/courses/optimization/index.md` and copy this example.
+**For a real course, leave out both `draft` and `sample` by default.** Write and preview locally. Push when you're ready. You can also commit unfinished work to GitHub and hide it from the site with `draft: true`.
 
-```markdown
----
-title: Optimization
-label: Intermediate
-description: Implement gradient descent and diagnose unstable updates.
-draft: true
----
+### Which flag should I use?
 
-You’ll need basic derivatives and Python. By the end you’ll be able to choose a learning rate for a quadratic loss.
+The lines between the two `---` markers at the top of a Markdown file are its settings, also called *front matter*. Only `title` is required.
+
+| In `index.md` | In a chapter file | What the local preview and the next deployment show |
+| --- | --- | --- |
+| No flags | No flags | The course and chapter are visible. |
+| `draft: true` | No flags or `draft: false` | The entire course is hidden. A chapter cannot override this. |
+| No flags | `draft: true` | Only this chapter is hidden. The rest of the course stays visible. |
+| `draft: true` | `draft: true` | Everything is hidden. Removing the overview flag later still leaves this chapter hidden. |
+| `sample: true` | `sample: true` | The course and chapter are visible as examples. |
+
+- **`draft` controls visibility.** A draft has no generated page and won't appear in search or the curriculum. Even drafts need valid settings because the build reads them.
+- **`sample` adds a visible label.** It doesn't hide anything. Remove `sample: true` from each file you copy for a regular course.
+- **When both are set, `draft` wins.** [Representation learning](content/courses/representation-learning/index.md) has both `sample: true` and `draft: true` on its overview. All three chapters are hidden. Remove only `draft: true` to bring it back as a visible sample.
+- **Both default to `false`.** The line `sample: false` in Agentic Memory is optional. Write `true` or `false` without quotes. A typo like `fasle` or a string like `"false"` can break the build.
+
+**A draft is still readable on GitHub if you push it.** Everything under `public/` also gets deployed, including notebooks and slides linked only from a draft. Keep private material outside this public repository.
+
+### Start a new course
+
+One course is one folder. From the repository root the first file is `v2/content/courses/optimization/index.md`. Paths below start inside `v2/`.
+
+```text
+content/courses/optimization/
+├── index.md              Course overview and card
+├── 01-gradients.md       Visible first chapter
+└── 02-learning-rate.md   Unfinished second chapter
 ```
 
-Add `01-gradients.md`, `02-learning-rate.md` and more chapters alongside it. Each chapter is an article.
+On GitHub, open [the courses folder](content/courses/) and choose **Add file → Create new file**. Enter `optimization/index.md` to create the folder and its first file together. Locally, create the same folder and files in your editor.
+
+**1. Create `index.md`.** Copy the whole block including the `---` lines. This example is visible so you can preview it immediately. If you're committing files one at a time directly to `main` on GitHub, add `draft: true` under the title until the first chapter is ready.
 
 ```markdown
 ---
-title: What does the gradient tell us?
+title: "Optimization"
+description: "Choose a learning rate by watching gradient descent succeed and fail."
+label: "Intermediate / 2 hours"
+tags: [Python, Machine learning]
 ---
 
-Start with a concrete example.
+We'll start with a single number and try to make its square as small as possible.
 
-## Derivation
+**Before you start**, you'll need basic Python and derivatives.
+```
 
-Explain one step at a time.
+**2. Create `01-gradients.md` beside it.** The title becomes the page heading. Start sections at `##`. Two or more `##` headings create an outline.
+
+````markdown
+---
+title: "What does the gradient tell us?"
+label: "Optimization / 60 min"
+---
+
+If x starts at 3, which way should we move to make its square smaller?
+
+## Try one update
+
+```python
+x = 3.0
+x = x - 0.1 * (2 * x)
+print(x)
+```
 
 ## Exercise
 
-Ask the reader to predict the next update.
+Try a learning rate of 1.1. What happens to the square of x?
+````
+
+**3. Start `02-learning-rate.md` as a draft.** You can push this file while readers work through chapter 1.
+
+```markdown
+---
+title: "How large should the next step be?"
+draft: true
+---
+
+Compare three learning rates on the same starting point.
 ```
 
-- The overview supplies the card title, level and description. Its body introduces the course. The generated curriculum links directly to each chapter.
-- Numeric filename prefixes set chapter order. Chapter numbers, counts, previous and next links and the chapter menu update automatically. Preserve filenames after publishing to keep existing URLs working.
-- Keep `draft: true` on the overview to hide the entire course. Remove it to preview or publish. Draft an individual chapter to hide only that chapter.
-- See [Representation learning](content/courses/representation-learning/). Remove `sample: true` from any file you copy for a real course.
+With the overview visible, you should see **Optimization with one chapter**. To show chapter 2, delete just the `draft: true` line in `02-learning-rate.md`. Keep both `---` lines. If you also marked the overview as a draft, remove that flag too.
+
+### Add chapter 9 to Agentic Memory
+
+The [existing course](content/courses/agentic-memory/) already has an overview. Leave it visible so the eight published chapters stay online.
+
+Create `content/courses/agentic-memory/09-multi-agent-memory.md`. Here's a proposed chapter you can copy.
+
+```markdown
+---
+title: "Can two agents share a memory?"
+label: "Agentic Memory / 60 min"
+draft: true
+---
+
+One assistant knows the room changed. How should the other find out?
+```
+
+1. With this flag in place the course still shows eight chapters. The new chapter has no preview page.
+2. To read chapter 9 locally, delete the flag on your computer and save. You should see nine chapters and a **Next** link at the end of chapter 8.
+3. If the chapter needs more work, keep the file local or restore `draft: true` before pushing it. If it's ready, publish without the flag.
+4. Update the duration in the overview's `label` and any hand-written timetable if the course is now longer. Astro updates the curriculum, chapter numbers and navigation automatically. Hand-written tables and downloadable files need manual updates.
+
+Numeric filename prefixes set the order. If `02` is hidden, `03` becomes the second visible chapter. Keep published filenames stable because the folder and filename form the URL. You can change the title without changing the URL.
+
+### Change the course image
+
+1. Save a wide image in `public/`. A 2:1 image such as 1280 × 640 fits the card. Other shapes are cropped around the center.
+2. In the overview's existing settings, add one line with the path starting at `/`. For example, [Agentic Memory](content/courses/agentic-memory/index.md) uses `cover: /agentic-memory/cover.webp` for [this file](public/agentic-memory/cover.webp). Leave `public` and `/mehdiwebsite` out of the path.
+3. Check the homepage and Courses page, then commit the image and `index.md` together. Delete the `cover` line to get the default illustration back.
+
+### Other settings and downloads
+
+| Setting | When to use it |
+| --- | --- |
+| `title` | Required on every page. Quote titles that contain a colon. |
+| `cover` | Optional image on the homepage and Courses page. Set it on the overview only. |
+| `description` | Short summary for the course card. Use the overview body for the full introduction. |
+| `label` | Text such as `Beginner / 3 hours`. It doesn't control chapter order. |
+| `tags` | Search terms, for example `[Python, RAG]`. |
+| `priority` | Optional whole number such as `30` on the overview to help feature the course on the homepage. |
+| `date` | Optional sorting date. A future date won't schedule publication. |
+| `lang` | Defaults to `en`. Use `fr` or `ar` when appropriate. |
+
+For a download, save `public/optimization/lab.ipynb` and write `[Download the notebook](/optimization/lab.ipynb)` in the Markdown body. Leave `public` and `/mehdiwebsite` out of the link. [Agentic Memory's overview](content/courses/agentic-memory/index.md) shows how to link a notebook, workshop ZIP, interactive lab and slides. Markdown code blocks display code without running it.
+
+### Preview and publish
+
+**Local preview.** From the repository root after [first-time setup](../README.md#preview-and-publish-from-powershell), run the following commands.
+
+```powershell
+Set-Location v2
+npm.cmd run dev
+```
+
+Open the address Astro prints and select **Courses**. The usual address is [localhost:4321/courses/](http://localhost:4321/courses/). Check the chapter count and open a chapter. Saving locally doesn't change the public site. Stop the server with Ctrl+C.
+
+**Publish from PowerShell.** Continue from `v2/`. Check that the branch is `main`. For the example above, stage just the Optimization folder. To publish only chapter 9, use its file path instead. Stage any linked downloads too. Review the staged files before committing.
+
+```powershell
+git status --short --branch
+git add -- content/courses/optimization/
+git diff --cached --stat
+git diff --cached
+git commit -m "Publish the Optimization course and first chapter"
+git push origin main
+```
+
+**Publish from GitHub.** Commit to `main` or merge your branch into `main`. There is no separate push step in the browser.
+
+Check the [latest deployment](https://github.com/mehdiz5/mehdiwebsite/actions/workflows/deploy.yml), then open [the live Courses page](https://mehdiz5.github.io/mehdiwebsite/courses/). To take a page offline, add the appropriate draft flag, remove links to any pages that will disappear, and publish again. If a build fails, the last successful version stays online.
 
 ## Knowledge
 

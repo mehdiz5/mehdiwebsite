@@ -2,6 +2,7 @@
 title: "Agentic Memory"
 description: "From KV cache to RAG. Build a conference assistant that handles a last-minute room change and learns from a failed demo."
 label: Intermediate / 8 hours
+cover: /agentic-memory/cover.webp
 tags: [Machine learning, Python, LLMs, AI agents, RAG]
 sample: false
 ---

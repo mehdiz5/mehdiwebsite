@@ -178,21 +178,24 @@ test('all sections and entries fit small screens and load locally',async({page})
 
 test('a course card opens a curriculum and connects consecutive articles',async({page})=>{
   await page.goto('/courses/');
-  const card=page.locator('.course-card').filter({hasText:'Representation learning'});
-  await expect(card.locator('.syllabus a')).toHaveCount(3);
+  await expect(page.locator('a[href*="/courses/representation-learning/"]')).toHaveCount(0);
+  const card=page.locator('.course-card').filter({hasText:'Agentic Memory'});
+  await expect(card.locator('.syllabus a')).toHaveCount(8);
+  await expect(card.locator('.cover img')).toHaveJSProperty('complete',true);
+  expect(await card.locator('.cover img').evaluate((img:HTMLImageElement)=>img.naturalWidth)).toBeGreaterThan(0);
   await card.locator('.cover').click();
-  await expect(page).toHaveURL('/courses/representation-learning/');
-  await page.locator('.course-index a').first().click();
-  await expect(page.locator('.lesson-meta')).toContainText('Chapter 1 of 3');
+  await expect(page).toHaveURL('/courses/agentic-memory/');
+  await page.locator('.course-index .syllabus a').first().click();
+  await expect(page.locator('.lesson-meta')).toContainText('Chapter 1 of 8');
   await expect(page.locator('.prose')).toHaveCSS('font-family',/Source Serif 4/);
   await expect(page.locator('.chapters [rel=prev]')).toHaveCount(0);
   await page.locator('.chapters [rel=next]').click();
   await page.locator('.course-menu summary').click();
-  await expect(page.locator('.course-menu [aria-current]')).toContainText('baseline');
+  await expect(page.locator('.course-menu [aria-current]')).toContainText('Why are we computing this again?');
   await page.locator('.course-menu a').last().click();
   await expect(page.locator('.chapters [rel=next]')).toHaveCount(0);
   await page.locator('.chapters [rel=prev]').click();
-  await expect(page.locator('.lesson-meta')).toContainText('Chapter 2 of 3');
+  await expect(page.locator('.lesson-meta')).toContainText('Chapter 7 of 8');
 });
 
 test('documentation navigation filters notes and collapses on narrow screens',async({page})=>{

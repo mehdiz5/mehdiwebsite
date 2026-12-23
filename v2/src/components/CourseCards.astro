@@ -11,6 +11,8 @@ const Heading = limit ? 'h3' : 'h2';
 <div class="curricula">
   {courses.map(({first,overview,title,chapters},i)=><article class="course-card">
     <a class="cover" href={url('/'+first.id+'/')}>
+      {overview?.data.cover ?
+        <img class="artwork" src={url(overview.data.cover)} alt="" /> :
       <div class="plate" aria-hidden="true">
         <svg viewBox="0 0 360 200" fill="none">
           <g stroke="currentColor" stroke-width=".75">
@@ -25,7 +27,7 @@ const Heading = limit ? 'h3' : 'h2';
               <circle cx={360-x} cy={200-y} r="3.7" fill="currentColor"/></>)}
           </g>
         </svg>
-      </div>
+      </div>}
       <div class="cover-copy">
         <div class="meta">{first.data.sample && 'Sample · '}{overview?.data.label && overview.data.label+' · '}{chapters.length} {chapters.length===1?'chapter':'chapters'}</div>
         <Heading class="course-title" lang={first.data.lang} dir="auto">{title}</Heading>
@@ -45,6 +47,8 @@ const Heading = limit ? 'h3' : 'h2';
   @media(prefers-color-scheme:dark) {:global(:root:not([data-theme])) .curricula {--course-ink:#ff997f}}
   .course-card {display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);border:1px solid var(--rule);overflow-wrap:anywhere}
   .cover {display:flex;flex-direction:column;border-right:1px solid var(--rule)}
+  .artwork {width:100%;aspect-ratio:2/1;object-fit:cover}
+  .artwork + .cover-copy {margin-block:auto}
   .plate {display:grid;place-items:center;flex:1;background:color-mix(in srgb,#b88945 9%,var(--bg));overflow:hidden}
   .plate svg {width:min(100%,420px);height:clamp(160px,15vw,230px);transition:transform .7s ease}
   .plate svg g:first-child {opacity:.54}
@@ -58,7 +62,7 @@ const Heading = limit ? 'h3' : 'h2';
   .contents .meta {margin-bottom:18px}
   .start {display:inline-flex;align-items:center;gap:10px;margin-top:18px;font-weight:600}
   .start:hover,.cover:hover .course-title {text-decoration:underline;text-underline-offset:.18em;text-decoration-thickness:1px}
-  @media(max-width:760px) {
+  @media(max-width:920px) {
     .course-card {grid-template-columns:minmax(0,1fr)}
     .cover {border:0}
     .contents {padding-top:0}
