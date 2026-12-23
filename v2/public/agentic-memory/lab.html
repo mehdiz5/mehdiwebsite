@@ -1,0 +1,40 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Agentic Memory • Experiments</title>
+<style>
+*{box-sizing:border-box}body{max-width:890px;padding:4vw;margin:auto;font:18px/1.55 system-ui;color:#1c201e;background:#fff;--accent:#a53620;--soft:#e9e6df}header{font-size:.8em;letter-spacing:.12em}h1{font:clamp(38px,7vw,80px)/1 Georgia;margin:.5em 0}h2{font:36px Georgia;letter-spacing:-1px;margin:.4em 0}p{max-width:62ch}a,output,b{color:var(--accent)}section{padding:28px 0;border-top:1px solid var(--soft);margin-top:40px}nav{display:flex;gap:24px;flex-wrap:wrap}input,select,button{font:inherit;accent-color:var(--accent);color:inherit;background:inherit}input:not([type=range]),select,button{padding:6px 10px;border:1px solid currentColor;border-radius:5px;max-width:100%}button{cursor:pointer}input[type=range]{width:100%}label{display:block;margin:16px 0}output{font-variant-numeric:tabular-nums;font-weight:bold}strong{display:block;font:30px Georgia}small{display:block}i{height:9px;background:var(--accent);display:block;transition:width .4s}article{padding:9px 0}article span{float:right}#bars div{background:var(--soft);margin-top:6px}.tiles{display:flex;gap:4px;margin:12px 0}.tiles div{flex:1;display:grid;place-content:center;aspect-ratio:1;background:var(--soft);font-weight:600}.tiles div.new{background:var(--accent);color:white;animation:lift .45s}.tiles div.used{color:var(--accent)}@keyframes lift{from{transform:translateY(-15px);opacity:0}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}@media(prefers-color-scheme:dark){body{background:#181917;color:#eee;--soft:#393b36;--accent:#ffa086}.tiles div.new{color:#181917}select{background:#181917}}
+</style>
+<header>MEHDI ZAKARIA ADJAL</header><h1>Agentic Memory</h1><nav><a href="#cache">KV cache</a><a href="#retrieval">Retrieval</a><a href="#time">Two clocks</a></nav>
+<section id="cache"><h2>How much can we reuse?</h2>
+<p>Start with three tokens. Each new token needs one new key and value per head. The old keys still participate in attention.</p>
+<button id="next">Append one token</button> <button id="reset">Reset</button>
+<div id="tokens" class="tiles"></div><div id="trace" aria-live="polite"></div>
+<label>Context length <output id="len"></output><input id="n" type="range" min="10" max="17" value="13"></label>
+<label>KV heads <select id="heads"><option>2</option><option>4</option><option selected>8</option><option>16</option><option>32</option></select></label>
+<label>Sequences <output id="batch"></output><input type="range" id="b" min="1" max="16" value="1"></label>
+<strong><output id="gib"></output> of KV state</strong><small>32 layers, width 128, 2 bytes per element. Excludes weights and overhead.</small></section>
+<section id="retrieval"><h2>What's the closest record?</h2><p>Try “Memory room”, “Memory demo” and “caffeine”. The retriever uses normalized word counts. Watch what a paraphrase does.</p>
+<label>Search <input id="q" value="Memory room"></label><div id="bars"></div><output id="answer" aria-live="polite"></output></section>
+<section id="time"><h2>Which room was right?</h2><p>The organizer assigns Cedar at 08:00. Birch takes effect at 10:00 but we only hear about it at 11:00. At noon an attendee says Oak.</p>
+<label>Room assignment for <output id="when"></output><input type="range" id="w" min="7" max="14" value="12"></label>
+<label>What we knew at <output id="known"></output><input type="range" id="k" min="7" max="14" value="10"></label>
+<strong id="choice" aria-live="polite"></strong><p id="why"></p>
+<label><input type="checkbox" id="naive"> Use the latest received message regardless of source or effective time</label></section>
+<script>
+const $=x=>document.getElementById(x);let t=3
+function draw(){ $('tokens').innerHTML=Array.from({length:t},(_,i)=>'<div class="'+(i===t-1?'new':'used')+'">'+(i+1)+'</div>').join('');$('trace').textContent='At step '+t+' we project one new row, reuse '+(t-1)+' rows and score '+t+' keys.';$('next').disabled=t===10}
+$('next').onclick=()=>{t++;draw()};$('reset').onclick=()=>{t=3;draw()};draw()
+const docs=['S1 Memory talk room Birch','S2 Vision talk room Oak','N1 Memory demo needs offline notebook','F1 Coffee served near Cedar']
+const words=s=>s.toLowerCase().match(/[a-z0-9]+/g)||[],voc=[...new Set(docs.flatMap(s=>words(s.slice(3))))]
+function vector(s){let a=voc.map(x=>words(s).filter(y=>x===y).length);return a.map(x=>x/(Math.hypot(...a)||1))}
+function update(){
+let n=2**+$('n').value,b=+$('b').value;$('len').value=n.toLocaleString('en')+' tokens';$('batch').value=b;$('gib').value=+(2*b*32*n*+$('heads').value*128*2/2**30).toFixed(5)+' GiB';
+let q=vector($('q').value),rows=docs.map(s=>[s,vector(s.slice(3)).reduce((a,x,j)=>a+x*q[j],0)]).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))
+$('bars').innerHTML=rows.map(([s,v])=>'<article><span>'+v.toFixed(3)+'</span>'+s+'<div><i style="width:'+v*100+'%"></i></div></article>').join('')
+$('answer').value=rows[0][1]?'First result is '+rows[0][0].slice(0,2)+'. Check the evidence.':'No matching words. Ask for clarification.'
+let w=+$('w').value,k=+$('k').value,raw=$('naive').checked
+$('when').value=w+':00';$('known').value=k+':00'
+let a=[[8,8,'Cedar','S0'],[10,11,'Birch','S1'],[11,12,'Oak','X1']].filter(r=>r[1]<=k&&(raw||(r[0]<=w&&r[3]!=='X1'))).pop()
+$('choice').textContent=a?a[2]+' ['+a[3]+']':'Unknown'
+$('why').textContent=raw?'This policy can select rumors or future assignments.':!a?'No official assignment satisfies both clocks.':a[3]==='S1'?'The update is effective and the assistant has received it.':w<10?'The new assignment was not effective yet.':'The assistant had yet to receive the correction.'
+}
+document.oninput=update;update()
+</script></html>
