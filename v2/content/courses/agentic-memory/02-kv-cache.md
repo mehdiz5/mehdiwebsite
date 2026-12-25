@@ -1,21 +1,19 @@
 ---
-title: "How a KV cache saves work"
-description: "Generate an answer one token at a time, check that caching preserves it and measure the cost in GPU memory."
+title: "The KV cache and computational efficiency"
+description: "Reuse previous calculations during generation and measure the time and GPU memory involved."
 label: Agentic Memory / 60 min
 sample: false
 ---
 
 **60 min** · 15 min for attention, 15 for caching, 10 for memory use and 20 for the lab.
 
-Your phone is writing “The train leaves from platform 5”. Imagine it started from “The” and repeated every calculation each time it added a word.
+You paste two thousand lines of code into a model and ask it to fix a bug. It starts writing a reply, one token at a time. Does it really have to read all two thousand lines from scratch for every new token?
 
-When it gets to “platform”, the beginning hasn't changed. Can we keep some earlier work and use it again?
+A naive implementation does. The beginning of the input stays the same, so there’s an opportunity to save work. To see which part we can keep, we need to understand attention.
 
-Yes. That's the idea behind a **key–value cache**, or KV cache. It saves intermediate calculations while the model writes. If the station switches platforms, a faster calculation on the same old input will still give you yesterday's answer.
+## How attention works
 
-## What exactly can we reuse?
-
-Imagine scanning a departure board. You're looking for Paris. You match a destination in one column and read the platform in another.
+Think of searching for a function by name, then reading its implementation. What you matched against and what you took away are different.
 
 - The **query** describes what you're looking for.
 - A **key** is what you compare the query with.
@@ -59,7 +57,7 @@ The assertion passes. The earlier tokens still see the same inputs. Stack anothe
 
 ## Now keep the keys and values
 
-During **prefill**, the model reads the prompt once and keeps the keys and values at each layer. During **decode**, each new token supplies a new query, key and value. We add its key and value to the cache and compare its query with every key so far. We can discard earlier queries because they've already produced their outputs.
+The **key–value cache**, or KV cache, saves the results we can reuse. During **prefill**, the model reads the prompt once and keeps the keys and values at each layer. During **decode**, each new token supplies a new query, key and value. We add its key and value to the cache and compare its query with every key so far. We can discard earlier queries because they've already produced their outputs.
 
 ```python
 def step(row, cache):
@@ -114,11 +112,11 @@ Here are median milliseconds per new token from our RTX 3060 Laptop GPU with Qwe
 
 | Input tokens | Recompute | Reuse cache | Recompute time / cached time |
 | --- | --- | --- | --- |
-| 128 | 43.39 ms | 46.52 ms | 0.93× |
-| 512 | 104.95 ms | 34.45 ms | 3.05× |
-| 2,048 | 420.43 ms | 38.64 ms | 10.88× |
+| 128 | 42.08 ms | 34.10 ms | 1.23× |
+| 512 | 98.96 ms | 36.51 ms | 2.71× |
+| 2,048 | 403.11 ms | 33.60 ms | 12.00× |
 
-The short input was slightly slower with caching in this run. The trial times overlapped. At 2,048 tokens the cached version saved work on each new token but spent 682 ms on the initial read versus 403 ms without caching. Quoting a 10.88× speedup for a single first answer would be misleading.
+At 2,048 tokens we went from 403 ms to about 34 ms per new token. Reading the prompt initially took **longer** with caching, about 637 ms versus 382 ms without it. That 12× ratio describes the following steps. You’d get a very different number for time to first token.
 
 Check `K.shape` too. In our 1.5B example it's `(1, 2, 256, 128)`. At 28 layers and two bytes per element, keys and values together use 7 MiB. The GPU also holds the model, so its total allocation will be larger.
 

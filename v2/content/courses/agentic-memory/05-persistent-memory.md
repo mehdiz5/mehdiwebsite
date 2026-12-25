@@ -1,41 +1,37 @@
 ---
-title: "Remembering a preference across sessions"
-description: "Save a ticket format in SQLite and check that another user can't see it."
+title: "Persistent memory and personal preferences"
+description: "Store an approved preference in SQLite, retrieve it in a fresh session and keep different users’ data separate."
 label: Agentic Memory / 60 min
 sample: false
 ---
 
 **60 min** · 10 min to choose what to save, 15 for SQLite, 10 for user isolation and 25 for the lab.
 
-Monday, you pick PDF for your ticket. Tuesday, you pick PDF again. Wednesday, the app asks you again.
+How many times do I have to tell this thing I use PyTorch?
 
-At some point the “remember my choice” checkbox starts to sound like a very good idea.
+Actually, let me check what I told it last time. There’s a difference between “use PyTorch for this example” and “remember that I prefer PyTorch”. And both are different from “my colleague usually uses PyTorch”.
 
-## Which requests should last?
+## Deciding what to save
 
-| What you say | What the assistant should do |
-| --- | --- |
-| “Give me a PDF for this trip.” | Use PDF once. |
-| “Please remember that I prefer PDFs.” | Save PDF for your account after confirmation. |
-| “My friend usually travels with a PDF.” | Leave your preference alone. |
+For a one-off request, keep the choice in the current task. For an explicit preference, ask the user to confirm saving it. For the comment about a colleague, leave the user’s own settings alone.
 
-A station record answers a question about a train. A preference answers a question about **you**. We need to know whose choice it is, whether they asked us to save it and which request it came from.
+This is **memory formation**. Before we choose a database we’ve already made a decision about what deserves to become a memory.
 
-## One row per user and setting
+## What survives a restart?
 
-SQLite stores tables in a file. We'll save a row that reads like this.
+SQLite stores tables in a file. Here’s one row we want to keep.
 
 | Owner | Setting | Value | Source |
 | --- | --- | --- | --- |
-| m | format | PDF | chat-1 |
+| m | framework | PyTorch | chat-1 |
 
-The pair `(owner, field)` is the **primary key**. For each user, only one row can hold the current format. `ON CONFLICT` means that another approved choice updates the existing row.
+The pair `(owner, field)` is the **primary key**. That gives each person one current choice per setting. `ON CONFLICT` means that the next approved write updates the existing row.
 
 ```python
 import sqlite3, tempfile
 from pathlib import Path
 scratch = tempfile.TemporaryDirectory()
-db_path = Path(scratch.name) / "travel.sqlite"
+db_path = Path(scratch.name) / "settings.sqlite"
 
 def connect():
     db = sqlite3.connect(db_path)
@@ -44,77 +40,73 @@ def connect():
         PRIMARY KEY(owner, field))""")
     return db
 
-def remember(db, owner, fmt, source, approved=False):
-    if not approved or fmt not in ("PDF", "Wallet"):
+def remember(db, owner, framework, source, approved=False):
+    if not approved or framework not in ("PyTorch", "JAX"):
         return False
     with db:
-        db.execute("""INSERT INTO prefs VALUES (?, 'format', ?, ?)
+        db.execute("""INSERT INTO prefs VALUES (?, 'framework', ?, ?)
             ON CONFLICT(owner,field) DO UPDATE SET
             value=excluded.value, source=excluded.source""",
-            (owner, fmt, source))
+            (owner, framework, source))
     return True
 
 def preference(db, owner):
     return db.execute(
-        "SELECT value,source FROM prefs WHERE owner=? AND field='format'",
+        "SELECT value,source FROM prefs WHERE owner=? AND field='framework'",
         (owner,)).fetchone()
 
 db = connect()
-assert not remember(db, "m", "Wallet", "chat-0")
-assert remember(db, "m", "PDF", "chat-1", approved=True)
+assert not remember(db, "m", "JAX", "chat-0")
+assert remember(db, "m", "PyTorch", "chat-1", approved=True)
 db.close()
 db = connect()
 print(preference(db, "m"), preference(db, "n"))
 ```
 
-You should see `('PDF', 'chat-1')` for m and `None` for n. We closed and reopened the database. The new connection sees the preference even with no chat history.
+You should see `('PyTorch', 'chat-1')` for m and `None` for n. A new connection can read the preference even with no previous messages.
 
-The example uses a temporary directory so repeat runs start clean. Closing the database keeps the file. Cleaning up the directory or losing your Colab runtime can remove it. To test a full restart, use a folder you control and open the same file from a second Python process.
+The example uses a temporary directory to keep repeat runs separate. Closing a connection leaves the file intact. Cleaning up the directory or losing the Colab runtime can remove it. To test a full restart, use your own folder and open the same file from another Python process.
 
-## Which choice wins today?
+## What happens when I try JAX?
 
-You usually want PDF. Today you ask for a wallet pass. What should happen on your next trip?
+Today I’m debugging somebody else’s JAX code. What should the assistant use tomorrow if I haven’t changed my preference?
 
 ```python
-def format_for(db, owner, override=None):
+def framework_for(db, owner, override=None):
     if override is not None:
-        if override not in ("PDF", "Wallet"):
+        if override not in ("PyTorch", "JAX"):
             raise ValueError("Unsupported format")
         return override
     saved = preference(db, owner)
     return saved[0] if saved else "ASK"
 
-print(format_for(db, "m", "Wallet"), format_for(db, "m"))
-assert format_for(db, "n") == "ASK"
+print(framework_for(db, "m", "JAX"), framework_for(db, "m"))
+assert framework_for(db, "n") == "ASK"
 ```
 
-The output is `Wallet PDF`. The temporary choice wins once. If neither a request nor a saved preference exists, the function returns `ASK`.
+The output is `JAX PyTorch`. An explicit request wins for the current task. The default stays put. If we have neither, the function returns `ASK`.
 
-Our application supplies the owner and the approval flag. A real app should get the owner from the signed-in account. SQL parameters keep values separate from query syntax. They don't verify identity.
+We supply the owner and approval separately from the message. A real app should use the signed-in account. A parameterized query protects values from being read as SQL. It doesn’t verify who made the request.
 
-## Form, function and change
+## How the survey describes this
 
-The [survey's three questions](https://arxiv.org/html/2512.13564v1) become concrete here.
+- **Form.** A readable row. [Hu et al.](https://arxiv.org/html/2512.13564v1) group this kind of record under token-level memory.
+- **Function.** The preference is a fact about the user. Once we include it in the next prompt, it also helps with the current task.
+- **Dynamics.** We form the memory after confirmation, retrieve it when useful and revise it when the user asks.
 
-- **Form.** A readable row stores the preference.
-- **Function.** The row provides a fact about the user. When we put it into the current input it also helps with the next decision.
-- **Dynamics.** We create it after confirmation, read it on a later trip, update it on request and delete it when asked.
-
-The same database can store a train update or the result of trying to open a ticket. The job the memory does depends on how we use it.
+You could store a failed test run in the same database. Asking which database we picked tells you very little about what the memory does.
 
 ## GPU experiment
 
-Give m a PDF preference and n a Wallet preference. Make one fresh model call per person. Look at the input before the answer. The answer could be correct even if the input accidentally contained somebody else's records.
+Run two fresh calls. Ask the same question for two people. Print the input before grading the answer. The model could give m the right library even if we accidentally showed it n’s preference too.
 
 [Run the chapter 5 GPU cells in the Colab notebook](/agentic-memory/Agentic-Memory.ipynb).
 
 ## Lab 5 · Two people, one database
 
-1. Save Wallet for n and repeat the approved PDF write for m ten times. Use `SELECT COUNT(*) FROM prefs` to count rows. Close and reopen the connection.
-2. Try an unapproved update and an unsupported format. Check that both value and source stay unchanged.
-3. Build the same request for each user. Add an assertion that fails if the other person's source ID appears in the input. Compare the model's choice with `format_for`.
-4. Override m's choice for one trip. Check the next trip without an override.
+1. Save JAX for n. Repeat the approved PyTorch write for m ten times. Count rows with `SELECT COUNT(*) FROM prefs`. Close and reopen the connection.
+2. Try an unsupported value and an unapproved update. Verify the source ID as well as the value.
+3. Build the same request for both users. Fail the test if the other person’s source ID appears anywhere in the input. Compare the output with `framework_for`.
+4. Override m’s choice for one task. Check the next request without the override.
 
-**Check.** You should find two rows. The last approved choice and its source belong to the same user. Filter by owner before passing anything to the model.
-
-Overwriting the old format worked fine. Would we want to overwrite the old platform if we needed to explain what the app showed at nine?
+**Check.** Two rows. The last approved choice and source belong to the same person. Filter records by owner before any text reaches the model. Keep the toy data fictional.

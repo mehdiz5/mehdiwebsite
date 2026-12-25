@@ -153,7 +153,7 @@ label: "Agentic Memory / 60 min"
 draft: true
 ---
 
-The station app knows the Paris train changed platforms. How should the ticket app find out?
+One agent found a fix for a failing build. What should another agent check before reusing it?
 ```
 
 1. With this flag in place the course still shows eight chapters. The new chapter has no preview page.

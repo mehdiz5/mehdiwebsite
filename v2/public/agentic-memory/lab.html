@@ -4,17 +4,17 @@
 </style>
 <header>MEHDI ZAKARIA ADJAL</header><h1>Agentic Memory</h1><nav><a href="#cache">KV cache</a><a href="#retrieval">Retrieval</a><a href="#time">Two clocks</a></nav>
 <section id="cache"><h2>How much can we reuse?</h2>
-<p>Imagine your phone is writing “The train leaves from platform 5”. Tap once to add a token. The red tile is new. Earlier tiles keep the keys and values we already calculated.</p>
+<p>Imagine a model is generating a code review. Tap once to add a token. The red tile is new. Earlier tiles keep the keys and values we already calculated.</p>
 <button id="next">Append one token</button> <button id="reset">Reset</button>
 <div id="tokens" class="tiles"></div><div id="trace" aria-live="polite"></div>
 <label>Context length <output id="len"></output><input id="n" type="range" min="10" max="17" value="13"></label>
 <label>KV heads <select id="heads"><option>2</option><option>4</option><option selected>8</option><option>16</option><option>32</option></select></label>
 <label>Sequences <output id="batch"></output><input type="range" id="b" min="1" max="16" value="1"></label>
 <strong><output id="gib"></output> of KV state</strong><small>32 layers, width 128, 2 bytes per element. Excludes weights and overhead.</small></section>
-<section id="retrieval"><h2>What's the closest record?</h2><p>Try “Paris platform”, “Paris ticket” and “caffeine”. The retriever uses normalized word counts. Try “where do I board” to see what happens when the words change.</p>
-<label>Search <input id="q" value="Paris platform"></label><div id="bars"></div><output id="answer" aria-live="polite"></output></section>
-<section id="time"><h2>Which platform for Paris?</h2><p>At 08:00 the board shows platform 2. At 10:00 it changes to 5. Your phone gets the update at 11:00. At noon a passenger says 7. Move the second slider from 10 to 11.</p>
-<label>Platform at <output id="when"></output><input type="range" id="w" min="7" max="14" value="12"></label>
+<section id="retrieval"><h2>What's the closest record?</h2><p>Try “Web manager”, “Web tests” and “graphics memory”. The retriever uses normalized word counts. Try “how do I install dependencies” to see what happens when the words change.</p>
+<label>Search <input id="q" value="Web manager"></label><div id="bars"></div><output id="answer" aria-live="polite"></output></section>
+<section id="time"><h2>Which config applies?</h2><p>At 08:00 the Web project uses npm. At 10:00 it switches to pnpm. Our index receives the update at 11:00. At noon a comment suggests yarn. Move the second slider from 10 to 11.</p>
+<label>Config at <output id="when"></output><input type="range" id="w" min="7" max="14" value="12"></label>
 <label>Updates received by <output id="known"></output><input type="range" id="k" min="7" max="14" value="10"></label>
 <strong id="choice" aria-live="polite"></strong><p id="why"></p>
 <label><input type="checkbox" id="naive"> Use the latest received message regardless of source or effective time</label></section>
@@ -22,7 +22,7 @@
 const $=x=>document.getElementById(x);let t=3
 function draw(){ $('tokens').innerHTML=Array.from({length:t},(_,i)=>'<div class="'+(i===t-1?'new':'used')+'">'+(i+1)+'</div>').join('');$('trace').textContent='At step '+t+' we compute one new row, reuse '+(t-1)+' rows and score '+t+' keys.';$('next').disabled=t===10}
 $('next').onclick=()=>{t++;draw()};$('reset').onclick=()=>{t=3;draw()};draw()
-const docs=['S1 Paris train platform 5','S2 Rome train platform 7','N1 Paris ticket saved on phone','F1 Coffee near station entrance']
+const docs=['S1 Web package manager pnpm','S2 API package manager yarn','N1 Web tests run in CI','F1 GPU cache resets nightly']
 const words=s=>s.toLowerCase().match(/[a-z0-9]+/g)||[],voc=[...new Set(docs.flatMap(s=>words(s.slice(3))))]
 function vector(s){let a=voc.map(x=>words(s).filter(y=>x===y).length);return a.map(x=>x/(Math.hypot(...a)||1))}
 function update(){
@@ -32,9 +32,9 @@ $('bars').innerHTML=rows.map(([s,v])=>'<article><span>'+v.toFixed(3)+'</span>'+s
 $('answer').value=rows[0][1]?'First result is '+rows[0][0].slice(0,2)+'. Check the evidence.':'No matching words. Ask for clarification.'
 let w=+$('w').value,k=+$('k').value,raw=$('naive').checked
 $('when').value=w+':00';$('known').value=k+':00'
-let a=[[8,8,'2','S0'],[10,11,'5','S1'],[11,12,'7','X1']].filter(r=>r[1]<=k&&(raw||(r[0]<=w&&r[3]!=='X1'))).pop()
-$('choice').textContent=a?'Platform '+a[2]+' ['+a[3]+']':'Unknown'
-$('why').textContent=raw?'This policy can select rumors or future assignments.':!a?'No official assignment satisfies both clocks.':a[3]==='S1'?'The update is effective and the assistant has received it.':w<10?'The new assignment was not effective yet.':'The assistant had yet to receive the correction.'
+let a=[[8,8,'npm','S0'],[10,11,'pnpm','S1'],[11,12,'yarn','X1']].filter(r=>r[1]<=k&&(raw||(r[0]<=w&&r[3]!=='X1'))).pop()
+$('choice').textContent=a?a[2]+' ['+a[3]+']':'Unknown'
+$('why').textContent=raw?'This policy can select comments or future settings.':!a?'No official setting satisfies both clocks.':a[3]==='S1'?'The update is effective and the assistant has received it.':w<10?'The new setting was not effective yet.':'The assistant had yet to receive the correction.'
 }
 document.oninput=update;update()
 </script></html>

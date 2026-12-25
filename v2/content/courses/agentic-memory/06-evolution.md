@@ -1,55 +1,53 @@
 ---
-title: "When the platform changes"
-description: "Use two times to explain an old answer, apply a correction and remove a saved preference."
+title: "Memory evolution and forgetting"
+description: "Handle corrections that arrive late and trace a deleted fact through the copies we made."
 label: Agentic Memory / 60 min
 sample: false
 ---
 
 **60 min** · 10 min for the timeline, 15 for the query, 10 for deletion and 25 for the lab.
 
-At 10 the station changes the Paris train from platform 2 to platform 5. Your phone gets the update at 11.
+“We switched to pnpm at ten.” “My assistant was still telling people to use npm at half past ten.”
 
-At 10:30, what did the station board say? What did your phone say?
+Those statements can both be true. The index only refreshed at eleven.
 
-**The board said 5. The phone still said 2.** If we only keep the latest number we'll never be able to explain why.
+## Two times for one update
 
-## Two times for one change
+A package manager is the tool a project uses to install dependencies. Here are three records about one project called Web. We’ll use whole hours on one day.
 
-| Record | Applies from | App received it | Platform |
+| Source | Applies from | We heard about it | Tool |
 | --- | --- | --- | --- |
-| S0, station | 08:00 | 08:00 | 2 |
-| S1, station | 10:00 | 11:00 | 5 |
-| X1, passenger | 11:00 | 12:00 | 7 |
+| S0, maintainer | 08:00 | 08:00 | npm |
+| S1, maintainer | 10:00 | 11:00 | pnpm |
+| X1, comment | 11:00 | 12:00 | yarn |
 
-**Valid time** is when the change applies. **Recorded time** is when the app learned about it. For a question about 10:00, moving the second clock from 10 to 11 changes which evidence we have.
+**Valid time** tells us when a fact applies. **Recorded time** tells us when we could have known it. Replaying an old decision with everything we know today can give an agent a very impressive ability to see the future.
 
-[Try the two sliders](/agentic-memory/lab.html#time). Turn on the latest-message rule at noon. A passenger's message now beats the official board. That's why we also check the source.
+[Move the two sliders](/agentic-memory/lab.html#time). At noon, turn on the rule that accepts the latest message. We just let a comment overrule the project’s maintainers.
 
-## Turn the rule into a query
+## From policy to SQL
 
-We'll use integer hours on one fictional day, with one departure per destination. A real timetable would use a trip ID, date and timezone.
+Pick the project. Keep official changes that had taken effect by `when` and reached us by `known`. Pick the newest applicable change. If official records for the same effective time disagree, ask for clarification.
 
-1. Choose the destination and keep only official station records.
-2. Keep changes that apply by `when` and reached us by `known`.
-3. Pick the most recent applicable change. If two official records for that time disagree, ask for clarification.
+The example needs an open SQLite connection called `db`. To try just this query in a fresh Python session, use `import sqlite3` and `db = sqlite3.connect(":memory:")`.
 
 ```python
-def init_schedule(db):
+def init_config(db):
     with db:
-        db.execute("""CREATE TABLE IF NOT EXISTS schedule(
-            id TEXT PRIMARY KEY, destination TEXT, platform TEXT,
+        db.execute("""CREATE TABLE IF NOT EXISTS config(
+            id TEXT PRIMARY KEY, project TEXT, manager TEXT,
             valid INTEGER, seen INTEGER, role TEXT)""")
-        db.executemany("INSERT OR IGNORE INTO schedule VALUES (?,?,?,?,?,?)", [
-            ("S0", "Paris", "2", 8, 8, "station"),
-            ("S1", "Paris", "5", 10, 11, "station"),
-            ("X1", "Paris", "7", 11, 12, "passenger"),
-            ("S2", "Rome", "7", 8, 8, "station")])
+        db.executemany("INSERT OR IGNORE INTO config VALUES (?,?,?,?,?,?)", [
+            ("S0", "Web", "npm", 8, 8, "maintainer"),
+            ("S1", "Web", "pnpm", 10, 11, "maintainer"),
+            ("X1", "Web", "yarn", 11, 12, "comment"),
+            ("S2", "API", "yarn", 8, 8, "maintainer")])
 
-def platform_at(db, destination, when, known):
-    rows = db.execute("""SELECT platform,id,valid FROM schedule
-        WHERE destination=? AND valid<=? AND seen<=? AND role='station'
+def manager_at(db, project, when, known):
+    rows = db.execute("""SELECT manager,id,valid FROM config
+        WHERE project=? AND valid<=? AND seen<=? AND role='maintainer'
         ORDER BY valid DESC, seen DESC, id""",
-        (destination, when, known)).fetchall()
+        (project, when, known)).fetchall()
     if not rows:
         return None, None
     top = [r for r in rows if r[2] == rows[0][2]]
@@ -57,21 +55,23 @@ def platform_at(db, destination, when, known):
         return None, None
     return top[0][:2]
 
-init_schedule(db)
+init_config(db)
 for clock in [(9,12), (12,9), (12,12), (10,10)]:
-    print(clock, platform_at(db, "Paris", *clock))
+    print(clock, manager_at(db, "Web", *clock))
 ```
 
-For `platform_at(db, "Paris", 12, 9)` we're asking about noon using only what the phone knew by nine. S1 fails the second check. At `(12, 12)` it passes both. X1 fails the source check even though it arrived last.
+For `manager_at(db, "Web", 12, 9)` we’re asking about noon using only what we knew at nine. S1 fails the second check. At `(12, 12)` both checks pass. X1 fails the source check.
 
-The data source supplies the role. A message beginning “Official station announcement” doesn't make its author the station. Our policy assumes each assignment lasts until another takes over. Cancellation needs its own rule.
+The application supplies each record’s role. A comment claiming to come from a maintainer is still a comment. For a real repository we’d also identify the branch and revision we’re building.
 
-## What should we forget?
+## Where else did we copy it?
 
-Keeping yesterday's board helps explain an old answer. A user who deletes a preference expects it to stop influencing new answers. Suppose we copied “prefers PDF” into a summary as well as the database. What happens if we only delete the row?
+Delete a user’s framework preference and open a fresh chat. The first thing the assistant says is “since you prefer PyTorch...” Where would you look?
+
+We stored the preference twice. Once in the database and once in a summary. Use the preference helpers from chapter 5 for this part.
 
 ```python
-summaries = {"m": "Prefers PDF"}
+summaries = {"m": "Prefers PyTorch"}
 def forget(db, owner, derived):
     with db:
         db.execute("DELETE FROM prefs WHERE owner=?", (owner,))
@@ -79,26 +79,24 @@ def forget(db, owner, derived):
 
 forget(db, "m", summaries)
 assert preference(db, "m") is None and "m" not in summaries
-print(format_for(db, "m"))
+print(framework_for(db, "m"))
 ```
 
-Now `format_for` returns `ASK`. This is **logical deletion** from two places. An exported transcript or backup may still contain the old choice. The database and dictionary also update separately. If the program crashes between them, the summary could survive.
+We’ve demonstrated **logical deletion** from those two places. An exported transcript or backup can still contain the old choice. If the process crashes between the two operations, the summary could survive too.
 
-For a larger system, track which summaries and indexes came from each record. Block reads from deleted sources immediately and retry cleanup until each copy is accounted for. [A-MEM](https://arxiv.org/abs/2502.12110) explores connections between memories. If you correct one note, which other notes depend on it?
+In a larger system, track which summaries and indexes came from which record. Block reads from deleted sources and retry cleanup until we can account for each copy. [A-MEM](https://arxiv.org/abs/2502.12110) studies how new notes can affect older linked ones. The more connections we create, the more important it becomes to follow the effects of a correction.
 
 ## GPU experiment
 
-Change one clock at a time. Write down the platform and source ID from the database first. Then let the model answer. In our run the model gave the right number but wrote `[UNKNOWN]` where the citation should be. Score those separately.
+Use the query to select a record. Ask the model to return the tool and the source ID. In our noon test it returned `pnpm [UNKNOWN]` even with the source in front of it. Score the lookup and the model’s use of it separately.
 
 [Run the chapter 6 GPU cells in the Colab notebook](/agentic-memory/Agentic-Memory.ipynb).
 
-## Lab 6 · Reconstruct the morning
+## Lab 6 · Reconstruct an old answer
 
-1. Set both clocks to 10, then move only the knowledge clock to 11. Explain the change.
-2. Add a delayed copy of S0 that arrives at 13. Then add an official claim for platform 7, effective at 10 and received at 14. What would you say about noon with information up to 13? Up to 14? Use a temporary database or roll the changes back afterwards.
-3. Compare with a rule that always picks the last message received. Which checks did it skip?
-4. Delete m's preference twice, reopen the database and check that n's preference is intact. How would you remove a search index entry derived from the deleted row?
+1. Set both clocks to 10, then move only the knowledge clock to 11. What changed?
+2. Add a copy of S0 that arrives at 13. Then add a contradictory official claim for yarn effective at 10 and received at 14. Ask about noon at 13 and 14. Use a temporary database or roll the changes back afterwards.
+3. Compare with “last message wins”. Which checks did it skip?
+4. Delete m’s preference twice and verify that n’s choice survives. How would you invalidate a search index entry that came from the old row?
 
-**Check.** The original four queries give 2, 2, 5 and 2. The delayed old update leaves 5 in place. With conflicting official claims for the same time, ask. Undo the test inserts before going on.
-
-We can find the right platform. Now we're at the ticket barrier with no signal.
+**Check.** The original four queries give npm, npm, pnpm and npm. A delayed copy of the earlier config leaves pnpm in place. An official conflict for the same time should trigger a question. Undo the test inserts before moving on.

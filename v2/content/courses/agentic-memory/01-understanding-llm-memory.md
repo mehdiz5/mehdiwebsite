@@ -1,73 +1,65 @@
 ---
-title: "What a language model already knows"
-description: "Predict a train platform from past trips, then check how the prediction changes when you supply today's departure board."
+title: "What a language model remembers"
+description: "Explore patterns in model weights, temporary representations and what two models can have in common."
 label: Agentic Memory / 60 min
 sample: false
 ---
 
 **60 min** · 10 min for the example, 15 for the model, 15 for vectors and 20 for the lab.
 
-The last four times you took the train to Paris it left from platforms 2, 2, 5 and 2. If I asked you to guess today's platform, what would you say?
+How can a language model explain a Python decorator the first time you open a chat? And why do you have to paste the decorator you wrote this morning before it can explain yours?
 
-I'd guess 2 too. Now look up at the board. It says **5**.
+The first answer draws on patterns learned during training. The second needs information only you have. It’s worth separating those before we start adding memory to anything.
 
-The guess used a real pattern. The mistake was treating it as proof. Let's build a tiny model so we can see exactly where the guess comes from.
+## A prediction small enough to inspect
 
-## Turn four trips into a prediction
+Open a terminal and type `git `. What comes next?
 
-A language model predicts the next **token**, a piece of text like a word, part of a word or punctuation. We'll simplify the task. Give our model a destination and let it predict just one more token, the platform number.
+My last four commands started with `git status`, `git status`, `git diff` and `git status`. Let’s build a tiny autocomplete from those four examples. We’ll allow three possible completions, `status`, `diff` and `log`.
 
-Each row in the code stands for a destination. The columns are platforms 2, 5 and 7, in that order. The first row is `[3, 1, 0]`. If we used those counts directly, platform 7 would have zero chance. Let's give each platform one extra vote.
-
-| Platform | Past trips to Paris | After adding one | Chance |
-| --- | --- | --- | --- |
-| 2 | 3 | 4 | 4/7 ≈ 57% |
-| 5 | 1 | 2 | 2/7 ≈ 29% |
-| 7 | 0 | 1 | 1/7 ≈ 14% |
+A language model predicts the next **token**, a piece of text. For now each command word counts as one token. The row `[3, 1, 0]` tells us how often each option followed `git`. Give each option one extra vote so an unseen command still has a chance. Now the counts are 4, 2 and 1.
 
 ```python
 import numpy as np
 
-destinations = ["Paris", "Rome", "Berlin"]
-platforms = ["2", "5", "7"]
-counts = np.array([[3, 1, 0], [0, 3, 1], [1, 0, 3]])
+commands = ["git"]
+options = ["status", "diff", "log"]
+counts = np.array([[3, 1, 0]])
 W = np.log(counts + 1.0)
 
 def softmax(x):
     z = np.exp(x - x.max(axis=-1, keepdims=True))
     return z / z.sum(axis=-1, keepdims=True)
 
-def prior(destination):
-    return softmax(W[destinations.index(destination)])
+def prior(command):
+    return softmax(W[commands.index(command)])
 
-print(dict(zip(platforms, prior("Paris").round(3).tolist())))
+print(dict(zip(options, prior("git").round(3).tolist())))
 ```
 
-`prior("Paris")` returns those three probabilities. Here *prior* means the guess we can make before seeing today's board.
+The model gives `status` a probability of 4/7, about 57%. That’s the best guess. If I want to see my unstaged changes, I want `diff`. You could have my entire shell history and still need to ask what I’m trying to do.
 
-## What's happening in the math?
+## How that turns into a language model
 
-The name for predicting one token from the previous one is a **bigram model**. Adding a vote to each choice is called **add-one smoothing**.
+A **bigram** model uses the previous token to predict the next one. Adding one vote per option is **add-one smoothing**.
 
-> P(platform j given destination i) = (trips from j to i + 1) / (total trips to i + number of platforms)
+> P(next word given git) = (observed count + 1) / (total observations + number of choices)
 
-Why take logs just to undo them? We could divide counts directly here. Using scores first lets us see how a larger model turns its output into probabilities.
+We could just divide counts here. The slightly roundabout code introduces three things we’ll see again in a Transformer.
 
-1. `W` stores a score for each choice. These scores are called **logits**. Ours are log 4, log 2 and log 1 for Paris.
-2. **Softmax** takes the exponential of each score, then divides by their sum. That's how we get 4/7, 2/7 and 1/7. Subtracting the largest score first keeps the numbers small and gives the same ratios.
-3. To score the prediction, take **−log of the probability assigned to the actual platform**. Lower is better. If the answer is 2 the loss is about 0.56. If it's 7 the loss is about 1.95. The model pays more for being confidently wrong.
+1. `W` contains scores called **logits**. Ours are log 4, log 2 and log 1.
+2. **Softmax** exponentiates those scores and divides by their sum. We get 4/7, 2/7 and 1/7. Subtracting the maximum first keeps the numbers small without changing the ratios.
+3. To measure how wrong we were, take **−log of the probability given to the actual next token**. That’s about 0.56 for `status` and 1.95 for `log`. Confident mistakes cost more.
 
-A Transformer uses the text so far to compute a list of numbers, a **hidden vector**. It turns that vector into a score for each possible next token. Training adjusts its weights to reduce the average loss across examples. Our tiny model fits its scores directly from counts.
+A Transformer reads many tokens, computes a vector at each position and turns the last vector into one score per possible next token. Training adjusts the model’s parameters to lower the average loss. Our tiny model gets its scores straight from the counts.
 
-## Where is the information?
+## Weights, context and activations
 
-| Try this | What remains | Technical name |
-| --- | --- | --- |
-| Delete the original counts after computing `W`. | The model can still predict 2. The pattern is in its fitted numbers. | Parametric memory |
-| Read “train platform” and “software platform”. | The surrounding words change how the model represents “platform” while reading. | Latent state |
-| Correct the departure board. | A later lookup sees 5 without retraining the model. | External, non-parametric memory |
+Delete the counts after fitting `W`. The prediction survives. The parameters now carry information about the past. This is **parametric memory**.
 
-A temporary activation can disappear after a call. An agent has to deliberately keep it to reuse it later. The [agent memory survey](https://arxiv.org/html/2512.13564v1) groups readable records like our departures under **token-level memory**. A numerical index can help find a record. The record itself is what we'll show the user.
+Paste a file into the chat. The model can use it right away because those tokens are in its **context**. Take the file out and start a fresh call with no tools or saved history. The weights haven’t learned your file just because the model read it once.
+
+Now consider “a tree branch” and “a Git branch”. The same token can end up with different lists of numbers inside the model depending on the words around it. Those temporary values are **activations**. We call the information they encode a **latent representation**. An agent that wants to reuse those values later has to preserve them somehow.
 
 ## Do two models have to agree on the numbers?
 
@@ -91,25 +83,39 @@ Each row of `A` is an arrow in that order. `geometry` scales each arrow to lengt
 
 This distinction matters if you change the model used for search. Agreement about neighbours alone doesn't make two sets of coordinates interchangeable. Rebuild your search index with the new model or test a way to align them first.
 
-That's one way into [*The Platonic Representation Hypothesis*](https://proceedings.mlr.press/v235/huh24a.html). Huh and colleagues found that larger vision and language models in their comparisons tended to agree more about which examples were close. They ask whether different systems might converge on a shared picture of reality. Our rotation only proves that the same relationships can have different coordinates. The rest is an excellent way to lose an afternoon.
+## Do larger models eventually know the same things?
+
+Here’s the part I find interesting. Give a vision model a bunch of photographs and a language model the corresponding captions. Pick an image and find the images closest to it. Then do the same with its caption. How many of the neighbours match?
+
+In [*The Platonic Representation Hypothesis*](https://proceedings.mlr.press/v235/huh24a.html), Huh and colleagues found more agreement among larger models in their comparisons. They propose that scale and more diverse data and tasks might push learning systems toward a shared statistical picture of reality.
+
+I’d happily spend the afternoon on the word “reality”. For now, imagine that one photo shows a serial number on a violin. The caption never mentions it. The two systems could agree beautifully about which instruments are alike. Would you trust both to read out the serial number?
+
+## Two meanings of alignment
+
+**Representational alignment** describes agreement about relationships between examples. **Behavioral alignment** concerns how a model responds to people and instructions.
+
+[Zhou and colleagues’ LIMA experiment](https://arxiv.org/abs/2305.11206) fine-tuned a 65B parameter model on 1,000 carefully chosen examples. It followed a wide range of instructions, including new ones. Their *superficial alignment hypothesis* suggests that pretraining supplies much of the knowledge and tuning can teach a model how to express it.
+
+That’s a different claim from the Platonic hypothesis. Neither result establishes that models know the same facts or that alignment alone accounts for capability differences.
+
+So let’s make our own question testable. **If two agents have identical weights but different experiences, are they still the same agent?** We’ll leave the philosophy open and measure a smaller thing in chapter 8. Do they choose different actions?
 
 ## GPU experiment
 
-Ask the same question four times, first with no board, then with platform 2, then 5, then no board again. Each call starts fresh. Look for a change that follows the board. Our small model returned `UNKNOWN`, `Platform 2`, `Platform 5`, then `UNKNOWN`. Changing the input changed the answer. The fresh call had no access to the earlier boards.
+Ask which port a development server uses. First give no config, then `dev_port=3000`, then `dev_port=8080`, then no config again. In our run the answers went from unknown to 3000 to 8080 and back to unknown. Each request started fresh.
 
-The second part compares violin, cello and bicycle inside one model. It averages the token vectors at three depths, skipping padding. Compare the two off-diagonal scores in the first row. This tests one model and one way of averaging.
+Then compare violin, cello and bicycle inside one model. The code averages the token vectors at three depths, skipping padding. Compare the first row at each depth. This illustrates the measurement. Replicating the paper would require independent models and many examples.
 
 [Run the chapter 1 GPU cells in the Colab notebook](/agentic-memory/Agentic-Memory.ipynb).
 
-## Lab 1 · Can more history make the guess worse?
+## Lab 1 · Change one thing
 
-1. Copy the counts, multiply only the first row by 100, then add one to each count and recompute. Which platform wins?
-2. Today the answer is 5. Calculate its loss before and after duplicating the past.
+1. Multiply the original counts by 100 before adding one to each count. Does the most likely completion change?
+2. If we actually typed `diff`, calculate the loss before and after duplicating our history.
 3. Replace the rotation with `np.diag([1., 4.])`. Which instrument moves closer to the bicycle? Draw the arrows.
-4. Design a test that distinguishes reading the schedule from repeating an old answer. Keep the question fixed.
+4. Run the port test with two different instructions and one fixed config. Did the underlying fact change or just the way the answer came out?
 
-**Check.** Platform 2 still wins. The chance of 5 falls from 2/7 to 101/403, so its loss rises from about 1.25 to 1.38. Stretching the second coordinate tilts the cello toward the bicycle. To test the schedule, change just the displayed platform and repeat the question.
-
-Our toy model predicts one number. A real model might write “The train leaves from platform 5” one token at a time. By the time it reaches “from”, how many times has it processed “The”?
+**Check.** The chance of `diff` falls from 2/7 to 101/403. Its loss rises from about 1.25 to 1.38. The stretch tilts the cello toward the bicycle. A change in output format alone gives you little evidence about a change in knowledge.
 
 [How a Transformer processes a sequence, section 3](https://arxiv.org/abs/1706.03762)

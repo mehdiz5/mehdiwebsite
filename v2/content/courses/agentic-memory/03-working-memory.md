@@ -1,17 +1,15 @@
 ---
-title: "Working memory under a limit"
-description: "Keep the information needed for the next decision when the conversation gets too long."
+title: "Working memory and context limits"
+description: "Decide what a model needs to see for its next decision and test whether it uses the information."
 label: Agentic Memory / 60 min
 sample: false
 ---
 
 **60 min** · 10 min to trace the problem, 15 to select context, 10 on long inputs and 25 for the lab.
 
-> “Find my Paris ticket. I have no signal at the station. Just show it to me.”
+You’ve been debugging for two hours. You already cleared the cache and restarted the app. You asked the assistant to leave the dependencies alone. Its next suggestion is to upgrade a package.
 
-Your assistant checks the booking, looks up the station and reads a long list of nearby cafés. Then it gives you a link that needs internet.
-
-Before changing the model, print exactly what it received. Is the sentence about having no signal still there?
+Before changing the model, print exactly what it received. Is the instruction still there?
 
 ## What the model actually sees
 
@@ -20,12 +18,12 @@ The **history** contains everything that happened. **Working memory** is the par
 Try the simplest rule first. Keep only the last 12 words.
 
 ```python
-request = "Find Paris ticket"
-constraint = "No signal at station"
-permission = "View only"
+request = "Fix failing tests"
+constraint = "Do not upgrade dependencies"
+permission = "Suggest only"
 log = [request, constraint, permission,
-       "Booking email received", "Coffee near entrance",
-       "The station has spectacular green wallpaper", "File saved"]
+       "Cache already cleared", "Restart already tried",
+       "The build produced a long warning", "Tests failed"]
 
 def tail(items, budget):
     return " ".join(items).split()[-budget:] if budget > 0 else []
@@ -33,7 +31,7 @@ def tail(items, budget):
 print(" ".join(tail(log, 12)))
 ```
 
-You kept the wallpaper. You lost the ticket request, the signal problem and the instruction to only view the ticket. We've found a bug before the model has even run.
+The last few words still mention a warning. The instruction about dependencies disappeared. We’ve found one failure before the model has even run.
 
 ## Save space for the important parts
 
@@ -56,7 +54,7 @@ must = [request, constraint, permission]
 print(pack(must, reversed(log[3:]), 12))
 ```
 
-The required messages take 3 + 4 + 2 = 9 words. “File saved” takes two more. One word stays unused. That's fine.
+The required messages take 3 + 4 + 2 = 9 words. “Tests failed” takes two more. One word stays unused. That's fine.
 
 In real code, count **tokens** with the model's tokenizer after applying the chat format. Allow for the instructions and the answer too. If the total limit is 4,096 tokens, the reply needs 512, the system instructions use 300 and the question uses 84, that leaves **3,200** for history.
 
@@ -82,7 +80,7 @@ In [*Lost in the Middle*](https://arxiv.org/abs/2307.03172), changing the positi
 
 ## GPU experiment
 
-Hide “My Paris ticket is saved as file P42” among unrelated seat assignments. Put it at the beginning, middle and end without cutting anything. Check for **P42** each time. If all three work, increase the number of distractions. Keep the question fixed.
+Hide “The first failing test is test_parser_42” among unrelated log messages. Put it at the beginning, middle and end without cutting anything. Check for **test_parser_42** each time. If all three work, increase the number of distractions. Keep the question fixed.
 
 [Run the chapter 3 GPU cells in the Colab notebook](/agentic-memory/Agentic-Memory.ipynb).
 
@@ -103,10 +101,8 @@ for i, items in positions():
 ```
 
 1. Try limits of 8, 12 and 35 words. Record whether the constraint survived in each version. How many words does the middle case need?
-2. Now the phone reconnects. What goes wrong if we keep both “no signal” and “online” forever? Sketch a single current status with a time and source.
+2. The user now approves one package upgrade. How would you preserve the exception without losing the original limit on other changes?
 3. Use `itertools.combinations` to test every subset of the three messages in the six-word example. How much work would 40 messages take?
 4. Compare the software check above with `position_test()` in the GPU notebook. Which failure would you fix by changing `pack`?
 
 **Check.** With 12 words the last-words rule only works when the constraint comes last. In the middle we need 4 words plus five later messages of 3 words each, or 19. Trying every subset takes 2ⁿ possibilities.
-
-Our assistant can now keep a fact it received. It still hasn't seen today's departure board. Where does that information come from?

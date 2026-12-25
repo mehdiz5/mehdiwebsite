@@ -1,128 +1,131 @@
 ---
-title: "Did memory actually help?"
-description: "Run the same six trips with different parts of the assistant turned off and compare the results."
+title: "Designing and evaluating an agent"
+description: "Test retrieval, time and experience separately, then measure what the language model contributes."
 label: Agentic Memory / 60 min
 sample: false
 ---
 
 **60 min** · 10 min to write tests, 15 to combine the parts, 20 to compare results and 15 to explain one failure.
 
-The app gives you the right platform. Then it opens a web link when you have no signal.
+Let’s come back to our question. Two agents have the same weights, instructions and tools. Yesterday one kept the results of its attempts. The other didn’t. How would you tell them apart today?
 
-Would you give it a pass?
+A final answer can hide the difference. If one of them gets there in a single step and the other fails three times first, you’d want to know.
 
-Let's write down three things separately. Did it find the right platform? Can we trace the answer to the right record? Did it choose something that makes sense for the connection and ticket we have?
+## Decide what counts before you run anything
 
-## Write the answer key first
+Our little coding agent chooses a package manager and where to run tests. For this experiment it needs to produce three things.
 
-Read the second example below as “Paris at noon, offline, with a saved ticket”. We expect platform 5, station record S1 and the saved copy. Change just one thing, remove the saved copy, and the last answer should become `ask`.
+- A **manager** such as pnpm.
+- The **source** that supports the choice.
+- An **action**. Try the remote runner, use the local setup or ask for help.
+
+The second case below means “Web at noon, offline, local setup ready”. The right response is `pnpm S1 local`. Remove the local setup and we want it to ask instead. Mobile has no config at all.
 
 ```python
 cases = [
-    ("Paris", 9,  "online",  False, ("2", "S0", "web")),
-    ("Paris", 12, "offline", True,  ("5", "S1", "saved")),
-    ("Paris", 12, "offline", False, ("5", "S1", "ask")),
-    ("Rome", 12, "online",  False, ("7",   "S2", "web")),
-    ("Madrid",  12, "online",  True,  (None, None, "ask")),
-    ("Rome", 12, "unknown", True,  ("7",   "S2", "ask")),
+    ("Web", 9,  "online",  False, ("npm", "S0", "remote")),
+    ("Web", 12, "offline", True,  ("pnpm", "S1", "local")),
+    ("Web", 12, "offline", False, ("pnpm", "S1", "ask")),
+    ("API", 12, "online",  False, ("yarn",   "S2", "remote")),
+    ("Mobile",  12, "online",  True,  (None, None, "ask")),
+    ("API", 12, "unknown", True,  ("yarn",   "S2", "ask")),
 ]
 ```
 
-The two clocks from chapter 6 are equal in this small test. Keep the delayed-update checks as separate tests. Madrid has no record, so the right decision is to ask. Write a seventh case before reading on and keep it aside until the end.
+Use a fresh notebook run for these checks. The code uses `docs` and `extract` from chapter 4, the SQLite config from chapter 6 and `history` from chapter 7. All six tasks are fictional. Write a seventh one yourself and keep it aside until the end.
 
-## Compare four versions
+## What changes when we remove one component?
 
-| Version | How it finds the platform | How it opens the ticket |
-| --- | --- | --- |
-| `prior` | Guess from old trips | Default rule |
-| `static` | Search a single copy of the board | Default rule |
-| `temporal` | Check the source and both times | Default rule |
-| `adaptive` | Check the source and both times | Also use the rule from past trips |
-
-The static board shows the noon update even for our 9 am question. That's deliberate. If you test an old decision with a newer copy of the data you can give the assistant knowledge it couldn't have had.
+The first version guesses from historical defaults. The second searches a single snapshot. The third checks the source and both clocks. The fourth adds the learned rule. Only the last two have the same lookup. Comparing them isolates the effect of experience.
 
 ```python
-def locate(destination, hour, mode):
+def locate(project, hour, mode):
     if mode == "prior":
-        if destination not in destinations:
-            return None, None
-        return platforms[int(prior(destination).argmax())], None
+        return {"Web": "npm", "API": "pnpm"}.get(project), None
     if mode == "static":
-        return extract(destination, evidence(destination + " platform", docs))
-    return platform_at(db, destination, hour, hour)
+        return extract(project, evidence(project + " manager", docs))
+    return manager_at(db, project, hour, hour)
 
-def plan(destination, hour, network, copy, mode, episodes):
-    platform, source_id = locate(destination, hour, mode)
+def plan(project, hour, network, local_ready, mode, episodes):
+    manager, source_id = locate(project, hour, mode)
     rules = learn(episodes) if mode == "adaptive" else {}
-    action = choose(network, copy, rules) if platform else "ask"
-    return platform, source_id, action
+    action = choose(network, local_ready, rules) if manager else "ask"
+    return manager, source_id, action
 
 def evaluate(mode):
     rows = []
-    for destination, hour, net, copy, expected in cases:
-        pred = plan(destination, hour, net, copy, mode, history)
+    for project, hour, net, local_ready, expected in cases:
+        pred = plan(project, hour, net, local_ready, mode, history)
         rows.append((pred[0] == expected[0], pred[:2] == expected[:2],
                      pred[2] == expected[2], pred == expected))
         if pred != expected:
-            print(mode, destination, hour, net, copy, pred, "wanted", expected)
+            print(mode, project, hour, net, local_ready, pred, "wanted", expected)
     return np.array(rows).sum(axis=0).tolist()
 
 for mode in ["prior", "static", "temporal", "adaptive"]:
     print(mode, evaluate(mode))
 ```
 
-Each number counts passes out of six, including correct decisions to ask. The second column of scores requires **both** the right platform and its source.
+The numbers count correct decisions out of six, including appropriate requests for help.
 
-| Version | Platform | Platform and source | Action | All three |
+| Python policy | Manager | Manager and source | Action | All three |
 | --- | --- | --- | --- | --- |
-| Guess | 2 | 1 | 4 | 1 |
-| Search a single board | 5 | 5 | 4 | 3 |
-| Check both times | 6 | 6 | 4 | 4 |
-| Add experience | 6 | 6 | 6 | 6 |
+| Historical guess | 2 | 1 | 4 | 1 |
+| Search one snapshot | 5 | 5 | 4 | 3 |
+| Check source and time | 6 | 6 | 4 | 4 |
+| Also use past outcomes | 6 | 6 | 6 | 6 |
 
-Look at the last two rows. The learned rule didn't improve platform accuracy at all. It fixed two decisions about opening tickets. This is why the choice of measurement matters.
+The static snapshot knows about the switch to pnpm even at nine in the morning. That’s a deliberate mistake. Testing an old decision with a newer file can leak the future.
 
-Changing one component and repeating the same tests is called an **ablation**. Six cases are enough to catch these specific mistakes. They tell us little about another station, a new ticket format or a cancelled train.
+Look at the last two rows. The experience changed two actions. It didn’t improve factual accuracy at all. Disabling a component and rerunning the same test is an **ablation**. It tells us which component mattered for the cases we chose.
 
 ## GPU experiment
 
-Now ask a language model to give all three answers at once. The expected response to the second case is `5 S1 saved`. In our Qwen2.5 1.5B run it said `5 S1 web`. It read the board correctly and picked the wrong action.
+Now the fun part. The Python policy got all six right. I gave Qwen2.5 1.5B Instruct the records and the learned rule and asked for the same three fields.
 
-Open `agent-traces.csv`. Each row contains the input, the model's reply, the checked decision and what happened in the simulator. Keep three scores separate.
+**Zero out of six.**
 
-1. **Model alone.** Did it propose the right three values? With the learned rule in the prompt it passed 2 of 6.
-2. **After correction.** Our Python policy replaced four wrong answers and brought the result to 6 of 6. Those four corrections belong to the policy.
-3. **Ticket actually opened.** Count successful opens. Correctly asking for help still leaves the ticket closed.
+Here’s a row from `example-traces.csv` in the workshop kit.
 
-## Why “Platform 5” failed a test
+| What the model saw or did | Manager | Source | Action |
+| --- | --- | --- | --- |
+| Formatting example | bun | A7 | remote |
+| Correct response for Web | pnpm | S1 | local |
+| Actual response | pnpm | A7 | local |
 
-We gave the model a smaller job. Read a sentence and return just the number. The app already knows the record ID and can choose how to open the ticket.
+Where did A7 come from? I put it in the prompt to show the model how to format an answer. It used that example ID in all six replies in the adaptive run. If we’d only measured which tool it chose, we’d have missed this.
 
-Our first check expected `5`. The model wrote `Platform 5`. Rejecting it left just one passing case, the missing train. We changed the parser to allow either spelling, then checked the extracted digits against the official record. A wrong number still fails.
+The notebook records the raw reply before the Python policy intervenes. The policy fixed all six. That corrected score belongs to the combined system. Check `exact`, `accepted`, `after_guard` and `completed_after_fallback` in your CSV. A good decision to ask for help still leaves the tests unfinished.
 
-With that fix the smaller task passed **4 of 6** without past attempts and **6 of 6** with them. This is a controlled example. We created the sentence from a database row, so reading that row directly is simpler. Try a real sentence you write yourself and see where the method breaks.
+## Give the model a smaller job
+
+Our app already knows which record it selected. Why am I asking a language model to give me the ID I just gave it?
+
+This time let the model extract the manager from a sentence. Check that answer against the source. The application attaches the ID and chooses an action. The records are structured, so a plain lookup is still the simplest baseline.
+
+With exactly the same model and no previous attempts this system passed **four of six**. With the history it passed **six of six**. In the final replay the first two runs tried remote, failed and recovered locally. The next run went straight to local.
+
+That’s evidence about this particular system on six hand-written tests. The extra experience went into a rule outside the model. No training happened during the replay.
 
 [Run the chapter 8 GPU cells in the Colab notebook](/agentic-memory/Agentic-Memory.ipynb).
 
 ## Lab 8 · Try to prove yourself wrong
 
-1. Run the case you set aside. Then add a cancellation, a delayed update, a missing ticket and two users with different preferences. Test the preference function separately because the six trip checks don't score format.
-2. Disable one part at a time. Keep the inputs, hardware and settings fixed. Record the sources, action, raw reply, token count and time. For timings, warm up first and report a median and spread.
-3. Count wrong actions when the app should have asked and unnecessary requests for help when it had enough evidence. For the trips where a ticket could open, measure how often it did.
-4. Pick one failure, change one thing and rerun the same tests. Keep the failing case as a regression test. Write down which version you'd ship and why.
+1. Run the case you held out. Add a retired project, a stale config and a machine missing a local dependency. Test personal preferences separately because our three fields don’t cover them.
+2. Disable one part at a time. Keep the model, hardware, prompts and generation settings fixed except for the information you deliberately remove. Record the first action, source IDs, final result, latency and input tokens.
+3. Count unnecessary requests for help separately from actions taken without enough evidence. Measure the fraction of jobs that actually ran. Warm up the GPU and report a median and spread for repeated timing trials.
+4. Fix one failure and rerun the original tests. Keep a regression test even if the error disappears. Write five sentences explaining which version you’d ship and what you still don’t know.
 
-## What is a saved second worth?
+## How much is a saved second worth?
 
-Suppose you give a completed task one point, charge two points per wrong action and charge 0.01 points per second. One saved second is worth 0.01. A wrong action costs as much as 200 seconds. Would you use the same price for a slow search and for sending someone to the wrong train?
+Suppose you give a completed task one point, charge two points per wrong action and charge 0.01 points per second. One bad action now costs as much as 200 seconds of waiting. Would you choose the same numbers for autocomplete and for a production deployment?
 
 > Utility = completed tasks − λ × wrong actions − μ × seconds
 
-Here λ is the cost of one wrong action and μ is the cost of a second. Choose them before you compare versions. Keep the original measurements alongside the total.
+Choose λ and μ before you compare systems. Keep the original measurements alongside the total. For a broader evaluation see [LongMemEval](https://arxiv.org/abs/2410.10813), particularly its tests of updates and knowing when to abstain.
 
-## Back at the station
+## So, are they the same agent?
 
-The weights held a pattern. The cache saved computation. The prompt kept “no signal” in view. The board supplied a current fact. The saved preference removed a repeated question. Past attempts changed which ticket opened first.
+If I give you the weights, I can give you the same model. If I leave out everything it learned about working with you, I might give you a very different colleague.
 
-Next time someone says an agent needs better memory, ask what went wrong. Did it guess, lose an instruction, trust an old record, repeat a failed action or just take too long? Each problem gives you a different experiment to run.
-
-For a larger set of tests see [LongMemEval](https://arxiv.org/abs/2410.10813). Revisit the [agent memory survey](https://arxiv.org/abs/2512.13564) and classify one failure from your own test set.
+I’ll let you decide whether that counts as the same agent. At least now we have a way to test what it lost.
