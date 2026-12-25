@@ -5,13 +5,15 @@ label: Agentic Memory / 60 min
 sample: false
 ---
 
-**60 min** · 10 min to inspect a failure, 15 for the history, 10 for the rule and 25 for the lab.
+Imagine spending fifteen minutes explaining to a colleague how to run a project’s tests. The next day they come back with the same problem, so you ask if they remember what happened yesterday.
 
-An agent spends fifteen minutes figuring out how to run a project’s tests. It eventually succeeds. Tomorrow it spends the same fifteen minutes figuring it out again.
+They do, actually. In considerable detail. They can recite the entire conversation, including the bit where you told them how to fix it.
 
-Would you call that learning?
+Then they go off and make exactly the same mistake.
 
-I’d be more convinced if it did something different **before** the first error. To test that, we need to keep more than the final answer.
+This is the distinction I wanted to get to when we started with the two keyboards. Being able to recall a previous experience and being able to *use* it are two different abilities. How would we catch the difference in code?
+
+I’d look at the first action the agent takes **before** it gets the error a second time.
 
 ## What happened and what we inferred
 
@@ -21,7 +23,9 @@ Imagine the network drops. The remote test service fails. We try the same checks
 - A **reflection** is an interpretation. Maybe the connection caused the failure.
 - A **skill** is something we can do next time. When offline, use a verified local setup if one is available.
 
-The distinction matters because a very convincing explanation can still recommend a terrible next step.
+Here’s why I’m being picky about the distinction. A connection timeout is an observation. “The network was down” is one possible explanation. “Always run the tests locally” is a very ambitious conclusion to draw from a single timeout.
+
+If we store only the conclusion, the next agent inherits all our confidence and none of the evidence it might need to disagree with us.
 
 ## Give the agent feedback it can’t award itself
 
@@ -56,7 +60,9 @@ A is one run with two attempts. B is a different run. C checks that the remote r
 
 ## Learn one small rule
 
-Activate the offline shortcut after a failed remote attempt and successful local attempts on two distinct offline runs. Stop using it if a local attempt fails offline.
+One successful recovery suggests a possible shortcut. I’d want to see it work again before I allowed it to change what the agent tries first. Running the same command twice during the same outage would be fairly weak evidence, so we’ll count distinct runs.
+
+Here’s a deliberately conservative first attempt. After a failed remote attempt, require successful local attempts on two distinct offline runs. Stop using the shortcut if a local attempt fails offline. The number two is a design choice. We’re going to try to break it in the exercise.
 
 ```python
 def learn(episodes):
@@ -87,7 +93,11 @@ We chose the candidate rule and threshold. The history determines whether the ag
 
 ## Can a model suggest a better rule?
 
-[Reflexion](https://arxiv.org/abs/2303.11366) uses feedback from earlier attempts. [Voyager](https://arxiv.org/abs/2305.16291) keeps a library of executable skills. [AFTER](https://arxiv.org/abs/2606.23127) tests how well procedures carry over when the task or the model changes. A useful test is to change just one condition the agent might have taken for granted.
+We supplied the candidate rule ourselves. Could we let a language model propose one from the history instead?
+
+[Reflexion](https://arxiv.org/abs/2303.11366) explores using written feedback from previous attempts to guide later decisions. [Voyager](https://arxiv.org/abs/2305.16291) takes a different approach and keeps executable skills. In either case, an agent can carry something forward without updating its model weights.
+
+The difficult part is deciding how far the lesson travels. Suppose the local test suite on another project skips every test that needs a database. A green check on your laptop now means something quite different from a green check on the server. [AFTER](https://arxiv.org/abs/2606.23127) studies how procedures transfer when tasks or models change. Let’s see if our own proposed rule even survives a change of setup.
 
 ## GPU experiment
 
@@ -105,3 +115,5 @@ Read the model’s proposal. In our run it considered the connection and the act
 **Check.** The guarded choices are local, ask, remote and ask. A correct request for help can still leave a job unfinished.
 
 Suppose I keep the procedure but delete the history. The agent can still do the job. It just can’t explain how it learned. Does it remember?
+
+**Suggested pace** · 10 min to inspect a failure, 15 for the history, 10 for the rule and 25 for the lab.

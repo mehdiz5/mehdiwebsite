@@ -5,17 +5,17 @@ label: Agentic Memory / 60 min
 sample: false
 ---
 
-**60 min** · 10 min to trace the problem, 15 to select context, 10 on long inputs and 25 for the lab.
+Before we start changing the model, I’d like to see the exact input it received on that last call.
 
-You’ve been debugging for two hours. You already cleared the cache and restarted the app. You asked the assistant to leave the dependencies alone. Its next suggestion is to upgrade a package.
+There’s usually a bit of confusion here because the conversation *you* see and the conversation the *model* sees can be two very different things. You can scroll up and point to the message where you said “don’t upgrade dependencies”. The model may never have received that message on the call that produced the suggestion.
 
-Before changing the model, print exactly what it received. Is the instruction still there?
+## Three different limits
 
-## What the model actually sees
+The application can keep a **history** of everything that happened. The model has a **context window**, a limit on how many tokens it can process together, including the answer it’s about to generate. Somewhere in between, the application decides what information should be available for the current decision. We’ll call that the agent’s **working memory**.
 
-The **history** contains everything that happened. **Working memory** is the part we need right now. The **context window** is the limit on how much the model can take in and generate in one call.
+The KV cache from the previous chapter can make processing a particular input cheaper. It has no idea which of your instructions you’d be most annoyed to see left out of that input.
 
-Try the simplest rule first. Keep only the last 12 words.
+Let’s make the limit absurdly small so we can see what goes wrong. We have room for twelve words. The most recent thing you said is probably relevant, so why don’t we just keep the last twelve?
 
 ```python
 request = "Fix failing tests"
@@ -35,7 +35,9 @@ The last few words still mention a warning. The instruction about dependencies d
 
 ## Save space for the important parts
 
-Keep the goal, the constraint and the permission first. Then work backwards through recent messages and add whole ones while they fit.
+Imagine you were handing this task to a colleague halfway through debugging it. You’d probably start with what you’re trying to fix, what you’re allowed to change and what you’ve already tried. You’d be unlikely to start reading out the log file backwards until they asked you to stop.
+
+So let’s give the goal, the constraint and the permission a guaranteed place in the input. We’ll spend whatever is left on recent messages, keeping each one intact.
 
 ```python
 def pack(required, optional, budget):
@@ -64,7 +66,11 @@ If the required items alone exceed the budget, `pack` raises an error. Shorten t
 
 ## When two short messages beat one long one
 
-With six words of space, you can keep one four-word message worth five points. Or you can keep two three-word messages worth four each. Picking the single most useful message earns five points. Taking both short ones earns eight.
+There’s still something arbitrary about working backwards through the messages. Suppose an error report from ten minutes ago is much more informative than the last thing I typed. Could we choose by usefulness instead?
+
+Give yourself six words of space. One four-word message is worth five points. Two shorter messages cost three words each and are worth four points apiece. Pick the most useful message first and you get five points. Keep the two shorter ones and you get eight.
+
+The points are made up. The decision is very real, especially once the agent has to choose between a long file, a few error messages and a summary of what it already tried.
 
 Call the cost of message i in words cᵢ, its usefulness vᵢ and the total budget B. Let xᵢ be 1 if we keep it and 0 if we drop it.
 
@@ -106,3 +112,7 @@ for i, items in positions():
 4. Compare the software check above with `position_test()` in the GPU notebook. Which failure would you fix by changing `pack`?
 
 **Check.** With 12 words the last-words rule only works when the constraint comes last. In the middle we need 4 words plus five later messages of 3 words each, or 19. Trying every subset takes 2ⁿ possibilities.
+
+We’ve assumed something fairly generous so far. Somewhere in the history there was a sentence that would have helped. What if the answer is sitting in a file the model has never seen? No clever arrangement of our twelve words is going to put it there.
+
+**Suggested pace** · 10 min to trace the problem, 15 to select context, 10 on long inputs and 25 for the lab.

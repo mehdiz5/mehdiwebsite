@@ -5,17 +5,23 @@ label: Agentic Memory / 60 min
 sample: false
 ---
 
-**60 min** · 10 min to choose what to save, 15 for SQLite, 10 for user isolation and 25 for the lab.
+“How many times do I have to tell this thing I use PyTorch?”
 
-How many times do I have to tell this thing I use PyTorch?
+Actually, let me check what I told it last time.
 
-Actually, let me check what I told it last time. There’s a difference between “use PyTorch for this example” and “remember that I prefer PyTorch”. And both are different from “my colleague usually uses PyTorch”.
+> Could you rewrite this example in PyTorch?
 
-## Deciding what to save
+Ah.
 
-For a one-off request, keep the choice in the current task. For an explicit preference, ask the user to confirm saving it. For the comment about a colleague, leave the user’s own settings alone.
+## What am I asking the assistant to remember?
 
-This is **memory formation**. Before we choose a database we’ve already made a decision about what deserves to become a memory.
+The request gives the assistant an excellent reason to use PyTorch *now*. It tells it remarkably little about what I want next week. Maybe I’m helping someone else debug their code. Maybe I’m writing a comparison of frameworks. Maybe I’ve spent the entire morning trying to get rid of PyTorch.
+
+Compare that with “remember that I prefer PyTorch for code examples”. I’ve told the assistant something about myself, specified where the preference applies and asked it to carry that information into future conversations.
+
+This is the first decision in **memory formation**. We have to decide what, if anything, the conversation just taught us that’s worth keeping. In the example below an explicit confirmation gives us permission to save a default. We’ll keep one-off requests in the current context and leave the default alone.
+
+Once we know what we want to carry forward, storing it is almost disappointingly straightforward.
 
 ## What survives a restart?
 
@@ -88,13 +94,17 @@ The output is `JAX PyTorch`. An explicit request wins for the current task. The 
 
 We supply the owner and approval separately from the message. A real app should use the signed-in account. A parameterized query protects values from being read as SQL. It doesn’t verify who made the request.
 
-## How the survey describes this
+## Where the survey starts to make sense
 
-- **Form.** A readable row. [Hu et al.](https://arxiv.org/html/2512.13564v1) group this kind of record under token-level memory.
-- **Function.** The preference is a fact about the user. Once we include it in the next prompt, it also helps with the current task.
-- **Dynamics.** We form the memory after confirmation, retrieve it when useful and revise it when the user asks.
+We can now describe the same preference from three different angles. These are the distinctions [Hu and colleagues](https://arxiv.org/abs/2512.13564) make in their survey of agent memory.
 
-You could store a failed test run in the same database. Asking which database we picked tells you very little about what the memory does.
+The **form** is a readable record. The survey calls this token-level memory. We could copy it into the prompt or store it in a file and it would still be something we could read.
+
+Its **function** depends on what we’re doing. Sitting in the database it records a fact about a person. Once we retrieve it to decide how to write an example, it becomes part of the information we’re working with right now.
+
+The **dynamics** are everything that happened to it. A conversation led to a write, a new request led to a read and a change of mind led to an update.
+
+Why bother separating those? A database can hold both a preference and a record of a failed test run. Same form, very different reasons for keeping them. And I’d be fairly concerned if we had the same rules for updating both.
 
 ## GPU experiment
 
@@ -110,3 +120,7 @@ Run two fresh calls. Ask the same question for two people. Print the input befor
 4. Override m’s choice for one task. Check the next request without the override.
 
 **Check.** Two rows. The last approved choice and source belong to the same person. Filter records by owner before any text reaches the model. Keep the toy data fictional.
+
+Our table has exactly one current value per setting. Ask what the value *used to be* and we’re back in the situation we had with the three counts in chapter 1. We deliberately threw away the information we’d need to answer that question.
+
+**Suggested pace** · 10 min to choose what to save, 15 for SQLite, 10 for user isolation and 25 for the lab.

@@ -5,19 +5,27 @@ label: Agentic Memory / 60 min
 sample: false
 ---
 
-**60 min** · 10 min for the example, 15 for the model, 15 for vectors and 20 for the lab.
+There’s something slightly odd about the phrase *adding memory to a language model*.
 
-How can a language model explain a Python decorator the first time you open a chat? And why do you have to paste the decorator you wrote this morning before it can explain yours?
+Open a completely fresh chat and ask the model to explain a Python decorator. Chances are you’ll get a reasonable explanation. You haven’t told it anything about Python. Where did that information come from?
 
-The first answer draws on patterns learned during training. The second needs information only you have. It’s worth separating those before we start adding memory to anything.
+Now ask it to explain the decorator you wrote this morning. Unless you’ve given it access to your files, you’re going to have to paste the code.
 
-## A prediction small enough to inspect
+In both cases you’re asking about Python. The interesting difference is **when the information became available to the model**. To see why that matters, let’s build something small enough that we can point to exactly where its past went.
 
-Open a terminal and type `git `. What comes next?
+## How much of the past do we need to keep?
 
-My last four commands started with `git status`, `git status`, `git diff` and `git status`. Let’s build a tiny autocomplete from those four examples. We’ll allow three possible completions, `status`, `diff` and `log`.
+Imagine writing autocomplete for a terminal. You type `git ` and stop. What should we suggest?
 
-A language model predicts the next **token**, a piece of text. For now each command word counts as one token. The row `[3, 1, 0]` tells us how often each option followed `git`. Give each option one extra vote so an unseen command still has a chance. Now the counts are 4, 2 and 1.
+Suppose the last four commands were `git status`, `git status`, `git diff` and `git status`. If all we care about is predicting which word follows `git`, the order of those four commands is irrelevant. We can throw it away and keep three counts.
+
+| Next word | status | diff | log |
+| --- | --- | --- | --- |
+| Times it followed git | 3 | 1 | 0 |
+
+There’s a decision hiding in that last zero. I’ve never typed `git log` in these four examples. Am I prepared to say I never will?
+
+Let’s give each option one extra vote. Now we have 4, 2 and 1. Divide by 7 and we have a probability for each completion. Each word in this little vocabulary plays the role of a **token**, the unit of text our model predicts next.
 
 ```python
 import numpy as np
@@ -39,19 +47,27 @@ print(dict(zip(options, prior("git").round(3).tolist())))
 
 The model gives `status` a probability of 4/7, about 57%. That’s the best guess. If I want to see my unstaged changes, I want `diff`. You could have my entire shell history and still need to ask what I’m trying to do.
 
-## How that turns into a language model
+## Why go through logs and exponentials just to divide by seven?
 
-A **bigram** model uses the previous token to predict the next one. Adding one vote per option is **add-one smoothing**.
+If you looked at the code and wondered why we took a logarithm only to exponentiate it again, fair enough. We could have divided the counts by their sum.
+
+What we’ve built is a **bigram model**. It uses one token to predict the next. Giving every option that extra vote is called **add-one smoothing**.
 
 > P(next word given git) = (observed count + 1) / (total observations + number of choices)
 
-We could just divide counts here. The slightly roundabout code introduces three things we’ll see again in a Transformer.
+I’ve written it the long way because a neural network doesn’t hand us a nice row of counts. It produces scores. They can be negative, they can be very large, and they certainly don’t have to add up to one. How do we turn those into probabilities?
+
+Follow the three operations in the code. We’ll need the first two again when we get to attention.
 
 1. `W` contains scores called **logits**. Ours are log 4, log 2 and log 1.
 2. **Softmax** exponentiates those scores and divides by their sum. We get 4/7, 2/7 and 1/7. Subtracting the maximum first keeps the numbers small without changing the ratios.
 3. To measure how wrong we were, take **−log of the probability given to the actual next token**. That’s about 0.56 for `status` and 1.95 for `log`. Confident mistakes cost more.
 
 A Transformer reads many tokens, computes a vector at each position and turns the last vector into one score per possible next token. Training adjusts the model’s parameters to lower the average loss. Our tiny model gets its scores straight from the counts.
+
+Here’s what we bought ourselves by throwing the history away. We can make exactly the same prediction from `W` as we could from those four commands. Here’s what it cost us. Ask me which command I ran *last* and the counts have no way of telling me. Several different histories would have produced exactly the same row.
+
+That’s our first example of memory being useful for one question and completely inadequate for another.
 
 ## Weights, context and activations
 
@@ -63,9 +79,13 @@ Now consider “a tree branch” and “a Git branch”. The same token can end 
 
 ## Do two models have to agree on the numbers?
 
-A violin is more like a cello than a bicycle. Suppose two models agree about that. Do they have to represent a violin with the same numbers?
+If we’re going to say that a model represents something internally, it would be nice to have some way of comparing what two models learned. The obvious thing to try is comparing the numbers directly. There’s a rather annoying problem with that.
 
-Draw three arrows from the origin, one each for violin, cello and bicycle. Rotate the paper 90 degrees. The coordinates change. The angles between arrows stay the same.
+Imagine three arrows drawn on a piece of paper. Two of them, representing a violin and a cello, point in almost the same direction. The third, representing a bicycle, points off to the side.
+
+Now rotate the paper 90 degrees. Every coordinate has changed. Has anything about the relationship between the instruments changed?
+
+The columns of `rotation` below let us do the same thing to our three vectors. Before running it, predict which output should change, the coordinates or the pairwise similarities.
 
 ```python
 A = np.array([[1., 0.], [.8, .2], [0., 1.]])
@@ -81,7 +101,7 @@ assert np.allclose(geometry(A), geometry(B))
 
 Each row of `A` is an arrow in that order. `geometry` scales each arrow to length one, then compares every pair. The result is a table of **cosine similarities**. A score of 1 means two arrows point the same way. A score of 0 means they're at right angles. The first row is approximately `[1, 0.97, 0]` in both tables.
 
-This distinction matters if you change the model used for search. Agreement about neighbours alone doesn't make two sets of coordinates interchangeable. Rebuild your search index with the new model or test a way to align them first.
+We now have a way of asking whether two representations agree without requiring them to use the same coordinates. That’s an interesting question even if all we did was rotate a piece of paper. It gets considerably more interesting when the two systems never saw the same kind of input.
 
 ## Do larger models eventually know the same things?
 
@@ -99,7 +119,9 @@ I’d happily spend the afternoon on the word “reality”. For now, imagine th
 
 That’s a different claim from the Platonic hypothesis. Neither result establishes that models know the same facts or that alignment alone accounts for capability differences.
 
-So let’s make our own question testable. **If two agents have identical weights but different experiences, are they still the same agent?** We’ll leave the philosophy open and measure a smaller thing in chapter 8. Do they choose different actions?
+Let’s turn the question around. If getting similar representations doesn’t guarantee the same behavior, what happens if we go all the way and give two agents **exactly the same weights**?
+
+We’ll come back to that in chapter 8. For now we can isolate one of the variables. We’ll change what a model gets to read and leave every one of its parameters alone.
 
 ## GPU experiment
 
@@ -119,3 +141,7 @@ Then compare violin, cello and bicycle inside one model. The code averages the t
 **Check.** The chance of `diff` falls from 2/7 to 101/403. Its loss rises from about 1.25 to 1.38. The stretch tilts the cello toward the bicycle. A change in output format alone gives you little evidence about a change in knowledge.
 
 [How a Transformer processes a sequence, section 3](https://arxiv.org/abs/1706.03762)
+
+We’ve spent most of this chapter asking what makes a prediction change. For the next one, I want to take advantage of something that *doesn’t* change. When the model writes one more token, most of the text it just read is still sitting there.
+
+**Suggested pace** · 10 min for the example, 15 for the model, 15 for vectors and 20 for the lab.

@@ -5,11 +5,17 @@ label: Agentic Memory / 60 min
 sample: false
 ---
 
-**60 min** · 15 min for attention, 15 for caching, 10 for memory use and 20 for the lab.
+Let’s forget about memory for a second and look at how a language model generates text.
 
-You paste two thousand lines of code into a model and ask it to fix a bug. It starts writing a reply, one token at a time. Does it really have to read all two thousand lines from scratch for every new token?
+You give it a prompt of 1,000 tokens. It reads the prompt, predicts the next token and appends it to the sequence. We now have 1,001 tokens.
 
-A naive implementation does. The beginning of the input stays the same, so there’s an opportunity to save work. To see which part we can keep, we need to understand attention.
+In the most straightforward implementation of **autoregressive generation**, we feed all 1,001 tokens back through the model to get the next prediction. Then 1,002. Then 1,003.
+
+Now think about what that implies. We’ve just spent a considerable amount of time processing a thousand tokens. How much of the computation we’re about to do is actually new?
+
+It’s tempting to say *one token’s worth*. But in chapter 1 we made a fairly big deal out of the fact that a word’s representation depends on its context. We’ve just changed the context. Why should any of those old representations still be valid?
+
+To answer that, we need to look at which tokens are allowed to influence which other tokens. And that brings us to attention.
 
 ## How attention works
 
@@ -21,6 +27,8 @@ Think of searching for a function by name, then reading its implementation. What
 
 In a model, these are vectors. A token can take a little information from several places. Suppose two matches get weights ¼ and ¾ and have values 8 and 20. The result is ¼ × 8 + ¾ × 20 = **17**. That's the basic operation of **attention**.
 
+Where did I get those percentages? I made them up. Let’s work backwards and see what the model would have to compute to produce them.
+
 ## From that average to the equation
 
 Write each token's vector as one row of X. With T tokens and d numbers per token, X has shape T × d. One attention head uses three learned matrices to produce queries, keys and values.
@@ -31,7 +39,13 @@ Write each token's vector as one row of X. With T tokens and d numbers per token
 
 Read it from the inside out. Each query gets a match score against every key. Divide by the square root of the key width dₖ to keep long vectors from making the scores too large. Add the mask M. Softmax converts the allowed scores into weights that sum to one. Finally multiply by V to get the weighted average.
 
-For the example above, scores 0 and log 3 give weights ¼ and ¾. What if we append a future value of a million? An earlier token can't see the future. The **causal mask** adds negative infinity to future scores and zero elsewhere. The future weight becomes zero, so the earlier output stays 17.
+Take two scaled scores, 0 and log 3. Exponentiating gives 1 and 3. Dividing by their sum gives ¼ and ¾. There are our percentages.
+
+Now append a third token with a value of a million. If we let that new position participate in the average, even a tiny weight could change our earlier result considerably.
+
+Here’s the useful property of **causal attention**. During training we want the model to predict the next token. If it could look ahead at the answer, we’d have given it a rather convenient way of getting the loss down. So we use a mask M. It adds zero to the scores of allowed positions and negative infinity to future ones. After softmax, a future position has weight zero.
+
+That million contributes exactly nothing to the earlier output. It’s still 17. A restriction we needed for prediction has just given us an opportunity to save work during generation.
 
 ## First run the whole calculation
 
@@ -54,6 +68,8 @@ print(full(X[:4])[-1, :4])
 ```
 
 The assertion passes. The earlier tokens still see the same inputs. Stack another causal layer on top and the old rows it receives are unchanged too. This argument assumes the same weights, positions and earlier tokens, with randomness such as dropout switched off.
+
+Suppose we’d changed the *first* token instead. Every later position could have used it. The argument falls apart. It’s the unchanged prefix that matters, not simply the number of words the two requests have in common.
 
 ## Now keep the keys and values
 
@@ -142,4 +158,8 @@ for length in [16, 64, 128]:
 
 **Check.** Keep the prefix before the earliest edit and recompute from there. Six requests fit before overhead. [More on caching in Transformers](https://huggingface.co/docs/transformers/cache_explanation).
 
-We've saved time. Next we'll see what happens when the most important sentence in the conversation disappears.
+We’ve just spent an hour trying to get the model to produce exactly the same answer, faster. I’d call that a perfectly good use of memory.
+
+Now suppose the user said “don’t upgrade anything” at the beginning of a debugging session and the assistant proposes an upgrade an hour later. We could compute that suggestion in a millisecond and it would still be a pretty terrible suggestion. Which part of the system should we look at next?
+
+**Suggested pace** · 15 min for attention, 15 for caching, 10 for memory use and 20 for the lab.

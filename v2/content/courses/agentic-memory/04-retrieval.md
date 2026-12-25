@@ -5,27 +5,33 @@ label: Agentic Memory / 60 min
 sample: false
 ---
 
-**60 min** · 10 min for the example, 15 for search, 15 for generation and 20 for the lab.
+Suppose I asked you which package manager a particular project uses. You know what npm, yarn and pnpm are. You’ve probably seen a lot of projects that use one of them. How confident would you be making that call without opening the repository?
 
-You wrote a function in a private repository this morning. An assistant can explain the language perfectly and still have no idea what your function does.
+I’d find it a little strange if you tried to answer from memory. I’d expect you to open the project and look.
 
-What would you do if I asked you to review it? Probably open the file.
+That’s a surprisingly useful way of thinking about **retrieval-augmented generation**. The language model already knows how to interpret a configuration file. What it lacks is access to *this* configuration file.
 
-## A lookup before the model call
+## Where does the evidence enter the computation?
 
-**Retrieval** finds material that could answer the question. **Augmentation** puts that material in the input alongside the question. **Generation** produces an answer from the combined input. That’s retrieval-augmented generation, or RAG.
+Start with an ordinary model call. We send the question, the model generates an answer. Now insert one step before that call. Use the question to look up a relevant record. That’s **retrieval**.
 
-Let’s try something small enough to check by eye. We have a few lines from two projects, Web and API. Which package manager does Web use?
+Suppose our search finds these two lines. Web and API are project names. S1 and S2 are just labels we’ve assigned so we can trace an answer back to a particular line.
 
 > [S1] Web package manager pnpm
 >
 > [S2] API package manager yarn
 
-We want `pnpm [S1]`. If we get `pnpm [S2]`, the answer looks fine until someone follows the citation.
+Include those lines with the question. That’s the **augmentation**. The model can now generate an answer using information that never appeared in training.
+
+I’m going to insist on an answer of the form `pnpm [S1]`. Why make life difficult when we could just ask for the name? Because `pnpm [S2]` gets the name right and gives you a completely bogus reason to believe it. By the end of this course that little distinction is going to matter quite a bit.
 
 ## A search engine in a few lines
 
-Keep each fact with the name of the project. Each unit we retrieve is a *chunk*. Imagine splitting a table so the project names end up in one chunk and the values in another. Search can now find the right words and still lose the connection between them.
+Remember the violin and the cello? In chapter 1, we compared two vectors by looking at the angle between them. We can use the same idea to compare a question with a document. This time we’ll build the vectors ourselves so we can account for every single number.
+
+First we have to decide what counts as a document. Each unit of text that search can return is a *chunk*. I’m keeping the project and the tool on the same line. Split them into separate chunks and a search could find the right tool without telling us which project it belongs to.
+
+The function below builds a vocabulary, counts occurrences of each word and returns the closest records. Before you run it, which words in “Web manager” would help you distinguish S1 from S2?
 
 ```python
 import re
@@ -66,6 +72,8 @@ List all the words in the collection. Each text gets a vector with one count per
 That’s the same angle calculation we used to compare representations. After normalizing the vectors we can use a dot product. A score of 0.707 tells you about the match. It doesn’t give you a 70.7% chance of being correct.
 
 ## Show the model what we found
+
+Let’s pause before we ask a model to do anything. If I asked you to debug an incorrect answer, you’d want to see exactly what search handed the model. Here’s the input we’re about to send.
 
 ```python
 def evidence(query, corpus, k=2):
@@ -125,3 +133,7 @@ In our run, word counts found nothing and MiniLM put S1 first. Then we asked for
 **Check.** Our intended labels are S1, S1, F1 and unknown. S0 and S1 tie. The code sorts by ID next. We’ve just let alphabetical order decide which tool to use.
 
 [Try another search](/agentic-memory/lab.html#retrieval). See [Sentence-BERT](https://arxiv.org/abs/1908.10084) for how to compare sentence vectors efficiently.
+
+Notice how conveniently those facts appeared in a collection we could search. Somebody had already decided what a record should contain and put it there. A preference mentioned halfway through a conversation doesn’t come with that courtesy. How does it become a record?
+
+**Suggested pace** · 10 min for the example, 15 for search, 15 for generation and 20 for the lab.

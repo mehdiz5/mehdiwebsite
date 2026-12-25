@@ -5,15 +5,17 @@ label: Agentic Memory / 60 min
 sample: false
 ---
 
-**60 min** · 10 min to write tests, 15 to combine the parts, 20 to compare results and 15 to explain one failure.
+It’s very easy to give an agent a memory system, watch it solve a problem and conclude that the memory helped.
 
-Let’s come back to our question. Two agents have the same weights, instructions and tools. Yesterday one kept the results of its attempts. The other didn’t. How would you tell them apart today?
+There is, of course, the slightly awkward possibility that it would have solved the problem anyway.
 
-A final answer can hide the difference. If one of them gets there in a single step and the other fails three times first, you’d want to know.
+Back in chapter 1 we asked whether two agents with identical weights could behave differently because of what happened to them yesterday. We can finally make that question precise. We’ll give both agents the same request, the same tools and the same current information. We’ll let one use the procedure it picked up from previous attempts. Then we’ll look at the first action each one takes.
 
-## Decide what counts before you run anything
+## What would count as getting it right?
 
-Our little coding agent chooses a package manager and where to run tests. For this experiment it needs to produce three things.
+We’re going to bring together three decisions we’ve already studied separately. Search has to find a project record. Our update policy has to decide whether that record actually applies. And the procedure we learned in chapter 7 has to decide how to run the tests.
+
+For each case we’ll keep three parts of the decision visible.
 
 - A **manager** such as pnpm.
 - The **source** that supports the choice.
@@ -79,6 +81,8 @@ The static snapshot knows about the switch to pnpm even at nine in the morning. 
 
 Look at the last two rows. The experience changed two actions. It didn’t improve factual accuracy at all. Disabling a component and rerunning the same test is an **ablation**. It tells us which component mattered for the cases we chose.
 
+If we’d scored only the package manager, we’d be looking at two perfect scores and concluding that experience did absolutely nothing. The measurement you choose quietly decides which improvements you’re capable of seeing.
+
 ## GPU experiment
 
 Now the fun part. The Python policy got all six right. I gave Qwen2.5 1.5B Instruct the records and the learned rule and asked for the same three fields.
@@ -126,6 +130,16 @@ Choose λ and μ before you compare systems. Keep the original measurements alon
 
 ## So, are they the same agent?
 
-If I give you the weights, I can give you the same model. If I leave out everything it learned about working with you, I might give you a very different colleague.
+I started by asking how we could build a system that benefits from having existed yesterday.
 
-I’ll let you decide whether that counts as the same agent. At least now we have a way to test what it lost.
+Think about what we ended up measuring. We timed a calculation whose answer was supposed to stay exactly the same. We checked whether a system could change its answer when a fact changed. And then we watched two agents with the same facts make different decisions because only one could use what happened to it yesterday.
+
+On the first keyboard, I took away the labels and left you with the benefit of years of practice. On the second I gave you every letter back and took away a good part of that benefit.
+
+I can do something fairly similar to our agent. I can hand you the exact model, down to the last weight, and leave out everything it learned about working with you.
+
+Would you still call it the same agent?
+
+I’m happy to leave that one open. At least now we know what to measure before we answer.
+
+**Suggested pace** · 10 min to write tests, 15 to combine the parts, 20 to compare results and 15 to explain one failure.

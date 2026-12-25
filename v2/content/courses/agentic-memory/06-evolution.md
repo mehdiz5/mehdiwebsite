@@ -5,15 +5,19 @@ label: Agentic Memory / 60 min
 sample: false
 ---
 
-**60 min** · 10 min for the timeline, 15 for the query, 10 for deletion and 25 for the lab.
+There’s a small problem with the word *current*. Current according to whom?
 
-“We switched to pnpm at ten.” “My assistant was still telling people to use npm at half past ten.”
+Suppose a team switches from npm to pnpm at ten in the morning. At half past ten someone asks the assistant which tool to use. It checks its index and confidently replies npm.
 
-Those statements can both be true. The index only refreshed at eleven.
+At eleven the index refreshes.
+
+If you open the repository after lunch and try to work out why the assistant got it wrong, you’ll see the correct configuration sitting right there, timestamped ten o’clock. You might spend a very long afternoon debugging a retrieval system that did exactly what you asked it to do.
 
 ## Two times for one update
 
-A package manager is the tool a project uses to install dependencies. Here are three records about one project called Web. We’ll use whole hours on one day.
+We need to answer two questions that sound almost identical. Which tool was the project using at 10:30? And which tool could the assistant have known about at 10:30?
+
+We’ll reuse Web from chapter 4. This time we have both versions of its configuration and a comment from someone recommending a third tool. In the code we’ll use whole hours on the same day.
 
 | Source | Applies from | We heard about it | Tool |
 | --- | --- | --- | --- |
@@ -64,6 +68,8 @@ For `manager_at(db, "Web", 12, 9)` we’re asking about noon using only what we 
 
 The application supplies each record’s role. A comment claiming to come from a maintainer is still a comment. For a real repository we’d also identify the branch and revision we’re building.
 
+We’ve gone from deliberately overwriting a record to deliberately keeping old versions. That solves the problem of reconstructing a decision. It also makes a different request quite a bit more interesting. What should happen when somebody asks us to forget something?
+
 ## Where else did we copy it?
 
 Delete a user’s framework preference and open a fresh chat. The first thing the assistant says is “since you prefer PyTorch...” Where would you look?
@@ -100,3 +106,7 @@ Use the query to select a record. Ask the model to return the tool and the sourc
 4. Delete m’s preference twice and verify that n’s choice survives. How would you invalidate a search index entry that came from the old row?
 
 **Check.** The original four queries give npm, npm, pnpm and npm. A delayed copy of the earlier config leaves pnpm in place. An official conflict for the same time should trigger a question. Undo the test inserts before moving on.
+
+Up to this point, somebody could have told us the right answer. A maintainer could confirm which tool the project uses. I could confirm which framework I prefer. What about the things an agent can only discover by trying something?
+
+**Suggested pace** · 10 min for the timeline, 15 for the query, 10 for deletion and 25 for the lab.
