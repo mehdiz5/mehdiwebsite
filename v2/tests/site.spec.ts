@@ -191,7 +191,7 @@ test('a course card opens a curriculum and connects consecutive articles',async(
   await expect(page.locator('.chapters [rel=prev]')).toHaveCount(0);
   await page.locator('.chapters [rel=next]').click();
   await page.locator('.course-menu summary').click();
-  await expect(page.locator('.course-menu [aria-current]')).toContainText('Why are we computing this again?');
+  await expect(page.locator('.course-menu [aria-current]')).toContainText('How a KV cache saves work');
   await page.locator('.course-menu a').last().click();
   await expect(page.locator('.chapters [rel=next]')).toHaveCount(0);
   await page.locator('.chapters [rel=prev]').click();

@@ -1,25 +1,33 @@
 ---
-title: "How many times do we have to break the demo?"
-description: "Turn observed outcomes into a narrow reusable skill and test when it should stay out of the way."
+title: "Learning from a failed ticket link"
+description: "Use the result of earlier attempts to change what the assistant does next time."
 label: Agentic Memory / 60 min
 sample: false
 ---
 
-**60 min** · 10 on an incident, 15 to record experience, 10 to derive a policy and 25 for transfer tests.
+**60 min** · 10 min to inspect a failure, 15 for the history, 10 for the rule and 25 for the lab.
 
-The venue has no internet. The room is right, the slides are right and the hosted notebook is sitting there with a very small spinning circle.
+You're at the barrier. No signal. The app opens a web link, waits a few seconds and tells you you're offline.
 
-Now imagine the assistant gives me a beautiful explanation of why it failed. Next week, in a different building with the same constraint, it opens the link again.
+You open the PDF saved on your phone. It works.
 
-Did it learn anything?
+Tomorrow, same station, same signal. What would convince you the assistant learned something?
 
-## What would count as improvement?
+I'd like it to open the saved ticket **on the first try**. It can skip the apology too.
 
-I'd like the second attempt to be different **before** someone points out the mistake. More specifically, I want the assistant to take a tested local copy when the room is offline and leave a working online setup alone when that's what the task requires. We can observe both behaviors without asking a model to describe its own intelligence.
+## What counts as experience?
 
-An episode records what we observed, which action we tried and what actually happened. A reflection is an interpretation of that episode. A skill is a reusable way to act under specified conditions. Those can all be plain text. Their functions differ.
+| What we keep | Example | Technical name |
+| --- | --- | --- |
+| What happened | The link failed offline. The saved ticket opened. | Episode |
+| An explanation | Maybe the web link needs a connection. | Reflection |
+| A procedure we can reuse | When offline, open a verified copy if available. | Skill |
 
-## Give the agent feedback it can't award itself
+One successful attempt might be luck. And the file you saved yesterday may be for the wrong train. In our examples `has_copy=True` means the app has already checked that this is a usable copy for the current trip.
+
+## Check what actually happened
+
+We'll simulate three actions. `web` needs a connection. `saved` needs a verified copy. `ask` requests help and leaves the ticket unopened.
 
 ```python
 from dataclasses import dataclass
@@ -31,75 +39,71 @@ class Episode:
     action: str
     passed: bool
 
-def rehearsal(network, action, has_copy):
-    if action == "local":
+def open_ticket(network, action, has_copy):
+    if action == "saved":
         return has_copy
-    return action == "hosted" and network == "online"
+    return action == "web" and network == "online"
 
 history = []
 for run, network, action, copy in [
-    ("A", "offline", "hosted", True),
-    ("A", "offline", "local", True),
-    ("B", "offline", "local", True),
-    ("C", "online", "hosted", False)]:
+    ("A", "offline", "web", True),
+    ("A", "offline", "saved", True),
+    ("B", "offline", "saved", True),
+    ("C", "online", "web", False)]:
     history.append(Episode(run, network, action,
-                           rehearsal(network, action, copy)))
+                           open_ticket(network, action, copy)))
 ```
 
-Our verifier is a simulator. A real rehearsal might disable networking, run a notebook in a clean environment and compare a generated output with a known result. “I successfully ran the notebook” in the model's answer tells us remarkably little about whether a notebook ran.
+A is one trip with two attempts. B is a different trip. C is a case where the link still works. `open_ticket` checks the result in our toy world. A real app would need evidence that the right ticket actually opened. A model saying “done” isn't enough.
 
-## Distill one small skill
+## Decide when to use the rule
+
+Let's try a conservative policy. Turn on the offline shortcut after one failed web attempt and successful saved tickets on two distinct offline trips. If a saved ticket ever fails offline, stop using the shortcut until we investigate.
 
 ```python
 def learn(episodes):
     successes = {e.run for e in episodes if e.network == "offline"
-                 and e.action == "local" and e.passed}
-    failed_link = any(e.network == "offline" and e.action == "hosted"
+                 and e.action == "saved" and e.passed}
+    failed_link = any(e.network == "offline" and e.action == "web"
                       and not e.passed for e in episodes)
-    regression = any(e.network == "offline" and e.action == "local"
+    regression = any(e.network == "offline" and e.action == "saved"
                      and not e.passed for e in episodes)
     if failed_link and len(successes) >= 2 and not regression:
-        return {"offline": "local"}
+        return {"offline": "saved"}
     return {}
 
 def choose(network, has_copy, skill):
     if network == "unknown":
         return "ask"
-    action = skill.get(network, "hosted")
-    return "ask" if action == "local" and not has_copy else action
+    action = skill.get(network, "web")
+    return "ask" if action == "saved" and not has_copy else action
 
 skill = learn(history)
 print(learn(history[:2]), skill)
 print(choose("offline", True, {}), choose("offline", True, skill))
 ```
 
-We wrote the candidate rule and the promotion criterion ourselves. The episodes decide whether the rule becomes active. Two successful runs are a teaching choice, a very weak guarantee in the real world. Duplicating one successful log line won't pass this test. One later failure disables the rule until we investigate. That's intentionally conservative.
+With only A the result is `{}`. With B added, the result becomes `{"offline": "saved"}`. The next offline attempt changes from `web` to `saved`. If there's no copy, the active rule asks for help. An unknown connection also leads to `ask`.
 
-The absence of a downloaded file matters. If we trained on offline venues that all had local copies, we'd have no evidence about the missing-copy case. There we explicitly ask for help. That's a design decision too.
+We wrote the candidate rule and picked two trips as a teaching threshold. The evidence controls whether the rule is active. This is a narrow form of **learning from experience**. The model's weights haven't changed. Two trips would be weak evidence for deploying a real system.
 
-## A research detour
+## Can the model suggest the rule?
 
-[Reflexion](https://arxiv.org/abs/2303.11366) explores using verbal feedback from previous attempts in later trials without updating the underlying model's weights. [Voyager](https://arxiv.org/abs/2305.16291) builds up a library of executable skills in a game environment. Compare the question “What did I learn last time?” with “Which tested procedure can I call right now?”
-
-In the GPU notebook we'll ask the model to suggest a lesson, then **keep that suggestion out of the action path** until we've tested it. If the suggestion is “always work offline”, the online-only case is about to be very useful.
-
-
-
-
-
-
+[Reflexion](https://arxiv.org/abs/2303.11366) uses feedback from earlier attempts in later trials. [Voyager](https://arxiv.org/abs/2305.16291) stores executable skills that can be reused. An explanation can inspire a procedure. The procedure still needs a test.
 
 ## GPU experiment
 
-Read the proposed reflection before reviewing the policy. Write one example where following the generated reflection literally would be a mistake. [Open the Colab notebook](/agentic-memory/Agentic-Memory.ipynb) and run the GPU cells for this chapter.
+Ask the model for one rule after it reads the log. Our small model suggested avoiding the saved ticket offline, even though that's exactly when it worked. Try following the suggestion on paper before you let it influence any decision.
 
-## Lab 7 · Find a counterexample
+[Run the chapter 7 GPU cells in the Colab notebook](/agentic-memory/Agentic-Memory.ipynb).
 
-1. Duplicate the first local success ten times. Check that the skill still doesn't activate without a second run ID.
-2. Test an offline room with a copy, an offline room without one, a working online venue and a venue whose connectivity is unknown. Write down the expected action first. Compare an empty skill library, unconditional local playback and the rule we learned.
-3. Append a failed local run D. Verify that the skill disappears. Is a missing file evidence against local playback itself? Extend the episode with `has_copy` and adjust the promotion rule.
-4. Persist the episodes in SQLite. Close and reopen the connection, rebuild the skill and repeat the four decisions. Keep the run identity so repeated imports don't manufacture extra evidence.
+## Lab 7 · Would this work on a different trip?
 
-**Check.** The guarded policy chooses local, ask, hosted and ask. Review the distinction between a safe abstention and a successfully completed demo. If the metric counts both as success, an agent can get quite far by doing very little.
+1. Duplicate the first saved success ten times. Should that count as ten trips? Check the set of run IDs in `learn`.
+2. Write an expected action for each situation. Offline with a verified copy, offline without one, online without one and unknown connection with a copy. Compare the learned rule with always using the web and always using the saved file.
+3. Append a failed saved attempt D. Should a missing file count against the idea of using saved tickets? Extend `Episode` with `has_copy` and revise the test.
+4. Store the episodes in SQLite. Close the database, reopen it and rebuild the rule. Import the same history twice and check the number of unique attempts.
 
-I like this question more than the usual “did the model learn?” one. If the weights never changed and the system now handles a new venue better, where exactly does the acquired skill live?
+**Check.** The guarded choices are saved, ask, web and ask. Asking can be the right decision even when the passenger still can't get through the barrier. We'll measure those separately.
+
+If I keep the rule but delete the history, the assistant can still do the job. It just can't tell me how it learned. Does it remember?

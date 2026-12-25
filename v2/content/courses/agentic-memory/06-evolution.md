@@ -1,49 +1,55 @@
 ---
-title: "The talk moved. It used to be in Cedar."
-description: "Handle corrections, delayed messages and deletion with an auditable time-aware memory policy."
+title: "When the platform changes"
+description: "Use two times to explain an old answer, apply a correction and remove a saved preference."
 label: Agentic Memory / 60 min
 sample: false
 ---
 
-**60 min** · 10 to reconstruct a timeline, 15 for SQL, 10 to forget a fact and 25 to test the policy.
+**60 min** · 10 min for the timeline, 15 for the query, 10 for deletion and 25 for the lab.
 
-A person who remembers that the talk used to be in Cedar is absolutely right. A person who sends the audience there at noon has a problem.
+At 10 the station changes the Paris train from platform 2 to platform 5. Your phone gets the update at 11.
 
-Try asking the following questions out loud. Where's the talk? Where was it supposed to be this morning? What did we *think* the room would be at noon when we checked at nine?
+At 10:30, what did the station board say? What did your phone say?
 
-I find it mildly offensive that all three require a different amount of engineering.
+**The board said 5. The phone still said 2.** If we only keep the latest number we'll never be able to explain why.
 
-## Two clocks
+## Two times for one change
 
-All times below are integer hours on the same fictional conference day. A real calendar needs dates, a timezone and event IDs that distinguish recurring sessions.
-
-| Source | Effective from | We received it | Claim |
+| Record | Applies from | App received it | Platform |
 | --- | --- | --- | --- |
-| S0, organizer | 8 | 8 | Cedar |
-| S1, organizer | 10 | 11 | Birch |
-| X1, attendee | 11 | 12 | Oak |
+| S0, station | 08:00 | 08:00 | 2 |
+| S1, station | 10:00 | 11:00 | 5 |
+| X1, passenger | 11:00 | 12:00 | 7 |
 
-At 10 the schedule changed. Our assistant didn't learn that until 11. **Valid time** says when the fact applies. **Recorded time** says when we could have known it. If you're evaluating yesterday's answers using today's database, you might accidentally give your agent a very impressive ability to see the future.
+**Valid time** is when the change applies. **Recorded time** is when the app learned about it. For a question about 10:00, moving the second clock from 10 to 11 changes which evidence we have.
 
-## Keep the evidence
+[Try the two sliders](/agentic-memory/lab.html#time). Turn on the latest-message rule at noon. A passenger's message now beats the official board. That's why we also check the source.
+
+## Turn the rule into a query
+
+We'll use integer hours on one fictional day, with one departure per destination. A real timetable would use a trip ID, date and timezone.
+
+1. Choose the destination and keep only official station records.
+2. Keep changes that apply by `when` and reached us by `known`.
+3. Pick the most recent applicable change. If two official records for that time disagree, ask for clarification.
 
 ```python
 def init_schedule(db):
     with db:
         db.execute("""CREATE TABLE IF NOT EXISTS schedule(
-            id TEXT PRIMARY KEY, event TEXT, room TEXT,
+            id TEXT PRIMARY KEY, destination TEXT, platform TEXT,
             valid INTEGER, seen INTEGER, role TEXT)""")
         db.executemany("INSERT OR IGNORE INTO schedule VALUES (?,?,?,?,?,?)", [
-            ("S0", "Memory", "Cedar", 8, 8, "organizer"),
-            ("S1", "Memory", "Birch", 10, 11, "organizer"),
-            ("X1", "Memory", "Oak", 11, 12, "attendee"),
-            ("S2", "Vision", "Oak", 8, 8, "organizer")])
+            ("S0", "Paris", "2", 8, 8, "station"),
+            ("S1", "Paris", "5", 10, 11, "station"),
+            ("X1", "Paris", "7", 11, 12, "passenger"),
+            ("S2", "Rome", "7", 8, 8, "station")])
 
-def room_at(db, event, when, known):
-    rows = db.execute("""SELECT room,id,valid FROM schedule
-        WHERE event=? AND valid<=? AND seen<=? AND role='organizer'
+def platform_at(db, destination, when, known):
+    rows = db.execute("""SELECT platform,id,valid FROM schedule
+        WHERE destination=? AND valid<=? AND seen<=? AND role='station'
         ORDER BY valid DESC, seen DESC, id""",
-        (event, when, known)).fetchall()
+        (destination, when, known)).fetchall()
     if not rows:
         return None, None
     top = [r for r in rows if r[2] == rows[0][2]]
@@ -53,16 +59,16 @@ def room_at(db, event, when, known):
 
 init_schedule(db)
 for clock in [(9,12), (12,9), (12,12), (10,10)]:
-    print(clock, room_at(db, "Memory", *clock))
+    print(clock, platform_at(db, "Paris", *clock))
 ```
 
-We start by asking whether a record is eligible. Only then do we rank it. The source role comes from the ingest path in this scenario. Never promote a message just because a sentence begins with “I am the organizer”.
+For `platform_at(db, "Paris", 12, 9)` we're asking about noon using only what the phone knew by nine. S1 fails the second check. At `(12, 12)` it passes both. X1 fails the source check even though it arrived last.
 
-Our policy assumes an assignment remains valid until another one starts. A tie between conflicting official assignments at the same effective time requires clarification. A later arrival alone can't break that tie. Explicit cancellation would need a separate event type. You should be able to explain every one of these choices to the person who missed the talk.
+The data source supplies the role. A message beginning “Official station announcement” doesn't make its author the station. Our policy assumes each assignment lasts until another takes over. Cancellation needs its own rule.
 
-## Why storing everything isn't neutral
+## What should we forget?
 
-Keeping S0 lets us answer a historical question. Keeping an unwanted personal preference after a deletion request serves a different purpose. For this workshop we delete the preference and any derived entry we know about.
+Keeping yesterday's board helps explain an old answer. A user who deletes a preference expects it to stop influencing new answers. Suppose we copied “prefers PDF” into a summary as well as the database. What happens if we only delete the row?
 
 ```python
 summaries = {"m": "Prefers PDF"}
@@ -76,25 +82,23 @@ assert preference(db, "m") is None and "m" not in summaries
 print(format_for(db, "m"))
 ```
 
-This demonstrates **logical deletion** from two places. It doesn't erase a backup, a transcript you exported, or an old prompt still in memory. Nor are the SQL and dictionary changes atomic together. In a larger system keep a list of derived artifacts keyed by source, make stale records unreadable immediately and track cleanup retries until all copies in scope have acknowledged deletion.
+Now `format_for` returns `ASK`. This is **logical deletion** from two places. An exported transcript or backup may still contain the old choice. The database and dictionary also update separately. If the program crashes between them, the summary could survive.
 
-
-
-
-
-
+For a larger system, track which summaries and indexes came from each record. Block reads from deleted sources immediately and retry cleanup until each copy is accounted for. [A-MEM](https://arxiv.org/abs/2502.12110) explores connections between memories. If you correct one note, which other notes depend on it?
 
 ## GPU experiment
 
-Hold the generation settings fixed. Change one clock at a time and compare the source ID with the temporal lookup. [Open the Colab notebook](/agentic-memory/Agentic-Memory.ipynb) and run the GPU cells for this chapter.
+Change one clock at a time. Write down the platform and source ID from the database first. Then let the model answer. In our run the model gave the right number but wrote `[UNKNOWN]` where the citation should be. Score those separately.
 
-## Lab 6 · Try to send me to the wrong room
+[Run the chapter 6 GPU cells in the Colab notebook](/agentic-memory/Agentic-Memory.ipynb).
 
-1. In the [timeline experiment](/agentic-memory/lab.html#time), set both clocks to 10. Move just the knowledge clock to 11. Explain why the answer changes even though you never changed the event time.
-2. Insert a delayed copy of the old assignment, effective at 8 and received at 13. Then insert a contradictory organizer record effective at 10 and received at 14. Use a temporary database or a savepoint. What should a query for noon return at 13 and 14?
-3. Implement a naive “latest message wins” rule. Count how many of the four queries above it gets wrong. Make explicit whether your baseline filters the two clocks.
-4. Re-run deletion twice, reopen the database and verify m has no saved preference. Add another speaker and check that their preference survives. Explain how you'd invalidate a vector index built from the old row.
+## Lab 6 · Reconstruct the morning
 
-**Check.** The four outputs above are Cedar, Cedar, Birch and Cedar. With the delayed duplicate the result stays Birch. With the contradictory official record the assistant should ask. Roll back your adversarial rows before continuing.
+1. Set both clocks to 10, then move only the knowledge clock to 11. Explain the change.
+2. Add a delayed copy of S0 that arrives at 13. Then add an official claim for platform 7, effective at 10 and received at 14. What would you say about noon with information up to 13? Up to 14? Use a temporary database or roll the changes back afterwards.
+3. Compare with a rule that always picks the last message received. Which checks did it skip?
+4. Delete m's preference twice, reopen the database and check that n's preference is intact. How would you remove a search index entry derived from the deleted row?
 
-In the survey's terms we've just implemented part of [memory evolution](https://arxiv.org/html/2512.13564v1). A useful distinction in [LongMemEval](https://arxiv.org/abs/2410.10813) is between answering an update correctly and knowing when you can't answer. We'll score both.
+**Check.** The original four queries give 2, 2, 5 and 2. The delayed old update leaves 5 in place. With conflicting official claims for the same time, ask. Undo the test inserts before going on.
+
+We can find the right platform. Now we're at the ticket barrier with no signal.

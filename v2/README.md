@@ -153,7 +153,7 @@ label: "Agentic Memory / 60 min"
 draft: true
 ---
 
-One assistant knows the room changed. How should the other find out?
+The station app knows the Paris train changed platforms. How should the ticket app find out?
 ```
 
 1. With this flag in place the course still shows eight chapters. The new chapter has no preview page.
@@ -182,7 +182,7 @@ Numeric filename prefixes set the order. If `02` is hidden, `03` becomes the sec
 | `date` | Optional sorting date. A future date won't schedule publication. |
 | `lang` | Defaults to `en`. Use `fr` or `ar` when appropriate. |
 
-For a download, save `public/optimization/lab.ipynb` and write `[Download the notebook](/optimization/lab.ipynb)` in the Markdown body. Leave `public` and `/mehdiwebsite` out of the link. [Agentic Memory's overview](content/courses/agentic-memory/index.md) shows how to link a notebook, workshop ZIP, interactive lab and slides. Markdown code blocks display code without running it.
+For a download, save `public/optimization/lab.ipynb` and write `[Download the notebook](/optimization/lab.ipynb)` in the Markdown body. Leave `public` and `/mehdiwebsite` out of the link. [Agentic Memory's overview](content/courses/agentic-memory/index.md) shows how to link a notebook, workshop ZIP and interactive lab. Markdown code blocks display code without running it.
 
 ### Preview and publish
 

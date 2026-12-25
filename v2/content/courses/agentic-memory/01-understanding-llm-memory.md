@@ -1,35 +1,35 @@
 ---
-title: "Understanding Memory Inside LLMs"
-description: "Train a small next-token model, inspect its hidden representations and find the limit of what its weights can tell you."
+title: "What a language model already knows"
+description: "Predict a train platform from past trips, then check how the prediction changes when you supply today's departure board."
 label: Agentic Memory / 60 min
 sample: false
 ---
 
-**60 min** · 10 for a thought experiment, 15 to train a baseline, 15 on representations and 20 for the lab.
+**60 min** · 10 min for the example, 15 for the model, 15 for vectors and 20 for the lab.
 
-So where's my talk?
+The last four times you took the train to Paris it left from platforms 2, 2, 5 and 2. If I asked you to guess today's platform, what would you say?
 
-Let's say you ask a language model and it answers *Cedar, first floor*. You go there and, sure enough, there's a room called Cedar. Does the model remember where the talk is?
+I'd guess 2 too. Now look up at the board. It says **5**.
 
-I left out a small detail. The organizers haven't assigned the rooms yet.
+The guess used a real pattern. The mistake was treating it as proof. Let's build a tiny model so we can see exactly where the guess comes from.
 
-## What counts as remembering?
+## Turn four trips into a prediction
 
-I'd start with a much easier experiment. Type your name. Now imagine doing the same thing on a keyboard where someone shuffled the keys last night. You still know your name, you know how to spell it and you can see every single letter. What's changed is how much work it takes.
+A language model predicts the next **token**, a piece of text like a word, part of a word or punctuation. We'll simplify the task. Give our model a destination and let it predict just one more token, the platform number.
 
-That's the bit I want to keep from muscle memory. Practice can change the cost of doing something. We'll see an exact engineering example of saved computation in the next chapter. The biology is a separate question and the analogy stops well before we start multiplying matrices.
+Each row in the code stands for a destination. The columns are platforms 2, 5 and 7, in that order. The first row is `[3, 1, 0]`. If we used those counts directly, platform 7 would have zero chance. Let's give each platform one extra vote.
 
-For now let's give ourselves two ways to be impressed by a machine. Can it do a task more accurately given access to the past? Can it do the same task with less work? We'll have to measure those separately.
-
-## A model with a remarkably short education
-
-A language model assigns probabilities to possible next tokens. A token might be a word, a piece of a word or punctuation. For this experiment each event name and each room gets exactly one token. We'll train on old schedules. Read the rows as counts, so we've seen Memory in Cedar three times and in Birch once.
+| Platform | Past trips to Paris | After adding one | Chance |
+| --- | --- | --- | --- |
+| 2 | 3 | 4 | 4/7 ≈ 57% |
+| 5 | 1 | 2 | 2/7 ≈ 29% |
+| 7 | 0 | 1 | 1/7 ≈ 14% |
 
 ```python
 import numpy as np
 
-events = ["Memory", "Vision", "Robotics"]
-rooms = ["Cedar", "Birch", "Oak"]
+destinations = ["Paris", "Rome", "Berlin"]
+platforms = ["2", "5", "7"]
 counts = np.array([[3, 1, 0], [0, 3, 1], [1, 0, 3]])
 W = np.log(counts + 1.0)
 
@@ -37,31 +37,43 @@ def softmax(x):
     z = np.exp(x - x.max(axis=-1, keepdims=True))
     return z / z.sum(axis=-1, keepdims=True)
 
-def prior(event):
-    return softmax(W[events.index(event)])
+def prior(destination):
+    return softmax(W[destinations.index(destination)])
 
-print(dict(zip(rooms, prior("Memory").round(3).tolist())))
+print(dict(zip(platforms, prior("Paris").round(3).tolist())))
 ```
 
-We fitted a smoothed bigram model. It's a very small language model, small enough that you can read its entire education in one line. You'll get **0.571, 0.286 and 0.143**. Adding one to every count gives every room a chance. Taking logs lets us work in scores, or *logits*. Exponentiating them and dividing by their sum gives us probabilities again. Subtracting the maximum protects against overflow and cancels in the ratio.
+`prior("Paris")` returns those three probabilities. Here *prior* means the guess we can make before seeing today's board.
 
-> P(room j | event i) = (countᵢⱼ + 1) / (sum of counts for i + 3)
+## What's happening in the math?
 
-In a Transformer the scores depend on a much richer history. At position t a network computes a hidden vector hₜ from the prefix, then projects it into one score per possible next token. A common training objective is the average of −log P(actual next token | prefix). Giving the correct token a tiny probability hurts quite a bit. Calculate that loss for Cedar, then for Oak. You should get about 0.56 and 1.95 in natural log units.
+The name for predicting one token from the previous one is a **bigram model**. Adding a vote to each choice is called **add-one smoothing**.
 
-## Parametric and non-parametric memory
+> P(platform j given destination i) = (trips from j to i + 1) / (total trips to i + number of platforms)
 
-Delete the original counts from a copy of this experiment. The prediction survives because the information is now in W, the **parameters**. Today's schedule lives somewhere else. We can read it when a question arrives and leave W alone. That's the basic appeal of **non-parametric memory**. We can change a record without having to fit the model again.
+Why take logs just to undo them? We could divide counts directly here. Using scores first lets us see how a larger model turns its output into probabilities.
 
-There's a third thing worth inspecting. While a model is processing text, it produces temporary numerical representations. Think about *bank* in “the river bank” and “the bank declined my card”. Even if both uses start from the same token embedding, attention can bring very different context into that vector. Those activations are **latent**. They don't automatically become a diary the agent can open tomorrow.
+1. `W` stores a score for each choice. These scores are called **logits**. Ours are log 4, log 2 and log 1 for Paris.
+2. **Softmax** takes the exponential of each score, then divides by their sum. That's how we get 4/7, 2/7 and 1/7. Subtracting the largest score first keeps the numbers small and gives the same ratios.
+3. To score the prediction, take **−log of the probability assigned to the actual platform**. Lower is better. If the answer is 2 the loss is about 0.56. If it's 7 the loss is about 1.95. The model pays more for being confidently wrong.
 
-The survey calls readable notes and structured records **token-level memory**. Our SQLite rows later on will be examples. A vector used to look up one of those rows is an index. The row still contains the information we'll hand to the model.
+A Transformer uses the text so far to compute a list of numbers, a **hidden vector**. It turns that vector into a score for each possible next token. Training adjusts its weights to reduce the average loss across examples. Our tiny model fits its scores directly from counts.
 
-## A small philosophical inconvenience
+## Where is the information?
 
-Suppose two models agree that a violin is closer to a cello than to a bicycle. Do they represent a violin in the same way?
+| Try this | What remains | Technical name |
+| --- | --- | --- |
+| Delete the original counts after computing `W`. | The model can still predict 2. The pattern is in its fitted numbers. | Parametric memory |
+| Read “train platform” and “software platform”. | The surrounding words change how the model represents “platform” while reading. | Latent state |
+| Correct the departure board. | A later lookup sees 5 without retraining the model. | External, non-parametric memory |
 
-Let's make the question annoying. I'll take a representation and rotate the whole thing by 90 degrees.
+A temporary activation can disappear after a call. An agent has to deliberately keep it to reuse it later. The [agent memory survey](https://arxiv.org/html/2512.13564v1) groups readable records like our departures under **token-level memory**. A numerical index can help find a record. The record itself is what we'll show the user.
+
+## Do two models have to agree on the numbers?
+
+A violin is more like a cello than a bicycle. Suppose two models agree about that. Do they have to represent a violin with the same numbers?
+
+Draw three arrows from the origin, one each for violin, cello and bicycle. Rotate the paper 90 degrees. The coordinates change. The angles between arrows stay the same.
 
 ```python
 A = np.array([[1., 0.], [.8, .2], [0., 1.]])
@@ -75,35 +87,29 @@ assert not np.allclose(A, B)
 assert np.allclose(geometry(A), geometry(B))
 ```
 
-Same relationships. Different coordinates. If you tried to copy a vector straight from one model into the other you'd have a problem, even in this ridiculously friendly example.
+Each row of `A` is an arrow in that order. `geometry` scales each arrow to length one, then compares every pair. The result is a table of **cosine similarities**. A score of 1 means two arrows point the same way. A score of 0 means they're at right angles. The first row is approximately `[1, 0.97, 0]` in both tables.
 
-In [*The Platonic Representation Hypothesis*](https://proceedings.mlr.press/v235/huh24a.html), Huh and colleagues found that larger vision and language models in their comparisons increasingly agreed about which examples were close. Their much bigger conjecture is that different learning systems may converge towards a shared statistical picture of reality. I'm quite happy to spend an afternoon on what “reality” means here. For now, the experiment establishes agreement about relationships under rotation. It says nothing about two independently trained models having identical thoughts.
+This distinction matters if you change the model used for search. Agreement about neighbours alone doesn't make two sets of coordinates interchangeable. Rebuild your search index with the new model or test a way to align them first.
 
-
-
-
-
-
+That's one way into [*The Platonic Representation Hypothesis*](https://proceedings.mlr.press/v235/huh24a.html). Huh and colleagues found that larger vision and language models in their comparisons tended to agree more about which examples were close. They ask whether different systems might converge on a shared picture of reality. Our rotation only proves that the same relationships can have different coordinates. The rest is an excellent way to lose an afternoon.
 
 ## GPU experiment
 
-Run the same question with a blank history, then with each schedule and finally in a fresh call. The notebook also compares masked mean representations at three depths. Pooling and tokenization can change the result. This is a within-model probe, not a replication of Huh et al. [Open the Colab notebook](/agentic-memory/Agentic-Memory.ipynb) and run the GPU cells for this chapter.
+Ask the same question four times, first with no board, then with platform 2, then 5, then no board again. Each call starts fresh. Look for a change that follows the board. Our small model returned `UNKNOWN`, `Platform 2`, `Platform 5`, then `UNKNOWN`. Changing the input changed the answer. The fresh call had no access to the earlier boards.
 
-## Lab 1 · Make a confident mistake
+The second part compares violin, cello and bicycle inside one model. It averages the token vectors at three depths, skipping padding. Compare the two off-diagonal scores in the first row. This tests one model and one way of averaging.
 
-1. In a fresh cell create a copy of the counts. Multiply only the historical Memory row by 100, smooth again and recompute its probabilities. Write down the most likely room.
-2. The organizer has just assigned **Birch** for today. Compare the loss on Birch before and after duplicating history. Would more old schedules have helped?
-3. Replace the rotation with `np.diag([1., 4.])`. Which instrument is now closest to the bicycle by cosine similarity? Explain the change by drawing the vectors.
-4. Sketch a test that distinguishes an assistant reading a calendar from one replaying a memorized answer. Keep the wording fixed and change exactly one record.
+[Run the chapter 1 GPU cells in the Colab notebook](/agentic-memory/Agentic-Memory.ipynb).
 
-**Check your reasoning.** Cedar stays on top. Birch drops from 2/7 to 101/403. The cello tilts toward the bicycle. If your calendar test changes both the question and the fact, you won't know which change caused the answer to move.
+## Lab 1 · Can more history make the guess worse?
 
-The GPU lab starts with a deliberately blank chat. Ask where the fictional event is, supply a schedule and then start another blank chat. Record the exact prompts. A correct first guess is still a guess.
+1. Copy the counts, multiply only the first row by 100, then add one to each count and recompute. Which platform wins?
+2. Today the answer is 5. Calculate its loss before and after duplicating the past.
+3. Replace the rotation with `np.diag([1., 4.])`. Which instrument moves closer to the bicycle? Draw the arrows.
+4. Design a test that distinguishes reading the schedule from repeating an old answer. Keep the question fixed.
 
-## What happens when we generate a sentence?
+**Check.** Platform 2 still wins. The chance of 5 falls from 2/7 to 101/403, so its loss rises from about 1.25 to 1.38. Stretching the second coordinate tilts the cello toward the bicycle. To test the schedule, change just the displayed platform and repeat the question.
 
-Our little model predicts one room. An actual decoder might generate “Your talk is in Birch”. Each time it generates a token, it appends that token to the input and predicts the next one. If we run the whole network on that growing input every single time, how much of the work did we already do?
+Our toy model predicts one number. A real model might write “The train leaves from platform 5” one token at a time. By the time it reaches “from”, how many times has it processed “The”?
 
-That's a rather expensive way of finding out what comes after “in”.
-
-See [Vaswani et al., section 3](https://arxiv.org/abs/1706.03762) for attention and [Hu et al., sections 2 and 3](https://arxiv.org/html/2512.13564v1) for the distinctions between model state and agent memory.
+[How a Transformer processes a sequence, section 3](https://arxiv.org/abs/1706.03762)

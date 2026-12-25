@@ -1,37 +1,41 @@
 ---
-title: "What survives a restart?"
-description: "Write selected facts to SQLite, isolate users and compare a stored preference with a retrieved document."
+title: "Remembering a preference across sessions"
+description: "Save a ticket format in SQLite and check that another user can't see it."
 label: Agentic Memory / 60 min
 sample: false
 ---
 
-**60 min** · 10 on write decisions, 15 for storage, 10 on isolation and 25 for restart and failure tests.
+**60 min** · 10 min to choose what to save, 15 for SQLite, 10 for user isolation and 25 for the lab.
 
-Monday, I tell the assistant I prefer PDF slides. Tuesday, it asks again. I send the same message. Wednesday, it asks again.
+Monday, you pick PDF for your ticket. Tuesday, you pick PDF again. Wednesday, the app asks you again.
 
-At some point I'm going to open a text file and write “Mehdi likes PDFs” myself. And actually that's a decent first implementation.
+At some point the “remember my choice” checkbox starts to sound like a very good idea.
 
-## The write decision
+## Which requests should last?
 
-Consider these messages.
+| What you say | What the assistant should do |
+| --- | --- |
+| “Give me a PDF for this trip.” | Use PDF once. |
+| “Please remember that I prefer PDFs.” | Save PDF for your account after confirmation. |
+| “My friend usually travels with a PDF.” | Leave your preference alone. |
 
-> “For this particular venue send a PDF.”
->
-> “I usually present from a PDF. Please remember that.”
->
-> “The organizer says someone called Mehdi likes PDFs.”
+A station record answers a question about a train. A preference answers a question about **you**. We need to know whose choice it is, whether they asked us to save it and which request it came from.
 
-I would act on the first for this task, offer to save the second as a personal default and treat the third as someone else's claim. A general preference needs a scope and a deliberate write. Otherwise the PDF you reluctantly made in 2018 is going to follow you around forever.
+## One row per user and setting
 
-In our toy app the caller supplies an authenticated user ID separately from free text. The save control passes a Boolean flag. The language model doesn't get to choose either. All identities and consent events here are simulated.
+SQLite stores tables in a file. We'll save a row that reads like this.
 
-## One row per preference
+| Owner | Setting | Value | Source |
+| --- | --- | --- | --- |
+| m | format | PDF | chat-1 |
+
+The pair `(owner, field)` is the **primary key**. For each user, only one row can hold the current format. `ON CONFLICT` means that another approved choice updates the existing row.
 
 ```python
 import sqlite3, tempfile
 from pathlib import Path
 scratch = tempfile.TemporaryDirectory()
-db_path = Path(scratch.name) / "conference.sqlite"
+db_path = Path(scratch.name) / "travel.sqlite"
 
 def connect():
     db = sqlite3.connect(db_path)
@@ -41,7 +45,7 @@ def connect():
     return db
 
 def remember(db, owner, fmt, source, approved=False):
-    if not approved or fmt not in ("PDF", "HTML"):
+    if not approved or fmt not in ("PDF", "Wallet"):
         return False
     with db:
         db.execute("""INSERT INTO prefs VALUES (?, 'format', ?, ?)
@@ -56,63 +60,61 @@ def preference(db, owner):
         (owner,)).fetchone()
 
 db = connect()
-assert not remember(db, "m", "HTML", "chat-0")
+assert not remember(db, "m", "Wallet", "chat-0")
 assert remember(db, "m", "PDF", "chat-1", approved=True)
 db.close()
 db = connect()
 print(preference(db, "m"), preference(db, "n"))
 ```
 
-We closed the connection and reopened the file. No previous message appears in the prompt. The key is the pair (owner, field), which means two people can have different defaults. A second approved write updates that row. This policy deliberately discards the old preference. We will make a different decision about public schedules in a minute.
+You should see `('PDF', 'chat-1')` for m and `None` for n. We closed and reopened the database. The new connection sees the preference even with no chat history.
 
-A temporary directory keeps repeat runs isolated. The file survives closing a connection, but the scratch directory disappears on cleanup and Colab storage can vanish when the runtime goes away. To test a process restart, point `db_path` at a new directory you control, run the write once and open the same file in a fresh Python process. Don't put real personal data in a shared notebook.
+The example uses a temporary directory so repeat runs start clean. Closing the database keeps the file. Cleaning up the directory or losing your Colab runtime can remove it. To test a full restart, use a folder you control and open the same file from a second Python process.
 
-## From storage to behavior
+## Which choice wins today?
+
+You usually want PDF. Today you ask for a wallet pass. What should happen on your next trip?
 
 ```python
 def format_for(db, owner, override=None):
     if override is not None:
-        if override not in ("PDF", "HTML"):
+        if override not in ("PDF", "Wallet"):
             raise ValueError("Unsupported format")
         return override
     saved = preference(db, owner)
     return saved[0] if saved else "ASK"
 
-print(format_for(db, "m", "HTML"), format_for(db, "m"))
+print(format_for(db, "m", "Wallet"), format_for(db, "m"))
 assert format_for(db, "n") == "ASK"
 ```
 
-The explicit request wins for this task. It doesn't silently rewrite tomorrow's default. Notice how the preference has now affected a decision. A stored fact we never read has a storage cost and exactly zero user benefit.
+The output is `Wallet PDF`. The temporary choice wins once. If neither a request nor a saved preference exists, the function returns `ASK`.
 
-## A slightly different way to read the survey
+Our application supplies the owner and the approval flag. A real app should get the owner from the signed-in account. SQL parameters keep values separate from query syntax. They don't verify identity.
 
-The [forms, functions and dynamics framework](https://arxiv.org/html/2512.13564v1) becomes useful here because a single row answers three different questions.
+## Form, function and change
 
-| Question | The PDF preference |
-| --- | --- |
-| What represents it? | A readable structured record, a token-level form |
-| What does it do? | Factual memory about a speaker |
-| What happens to it? | We form it on confirmation, revise it on correction and retrieve it on a new task |
+The [survey's three questions](https://arxiv.org/html/2512.13564v1) become concrete here.
 
-When we copy that preference into today's prompt it also participates in working memory. If we record how we recovered from a broken demo, the same storage engine can hold experiential memory. You can't tell the function of a memory by asking which database it's in.
+- **Form.** A readable row stores the preference.
+- **Function.** The row provides a fact about the user. When we put it into the current input it also helps with the next decision.
+- **Dynamics.** We create it after confirmation, read it on a later trip, update it on request and delete it when asked.
 
-
-
-
-
-
+The same database can store a train update or the result of trying to open a ticket. The job the memory does depends on how we use it.
 
 ## GPU experiment
 
-Run two fresh generations. Check both the prompt and the answer. An apparently correct format can hide a leak in the supplied records. [Open the Colab notebook](/agentic-memory/Agentic-Memory.ipynb) and run the GPU cells for this chapter.
+Give m a PDF preference and n a Wallet preference. Make one fresh model call per person. Look at the input before the answer. The answer could be correct even if the input accidentally contained somebody else's records.
 
-## Lab 5 · Give the assistant two users
+[Run the chapter 5 GPU cells in the Colab notebook](/agentic-memory/Agentic-Memory.ipynb).
 
-1. Save HTML for user n and repeat the PDF write for m ten times. Check the row count with `SELECT COUNT(*) FROM prefs`. Then close and reopen the connection.
-2. Try to save a format from an unapproved message and from an unsupported value. Verify that neither changed the row or its provenance.
-3. Construct two prompts for the same task. Log only the selected format and its own source for each owner. Add an assertion that fails if the other person's marker appears. Run the GPU model in two fresh calls and compare its choices with `format_for`.
-4. Add a task override. Confirm that the next request without an override goes back to the saved default. Decide what you would do when no default exists.
+## Lab 5 · Two people, one database
 
-**Check.** There should be two rows. The provenance belongs to the last approved write for each owner. The application should filter before anything reaches a prompt or a shared retrieval cache. A SQL parameter protects a value from being parsed as SQL. It doesn't decide who the caller is.
+1. Save Wallet for n and repeat the approved PDF write for m ten times. Use `SELECT COUNT(*) FROM prefs` to count rows. Close and reopen the connection.
+2. Try an unapproved update and an unsupported format. Check that both value and source stay unchanged.
+3. Build the same request for each user. Add an assertion that fails if the other person's source ID appears in the input. Compare the model's choice with `format_for`.
+4. Override m's choice for one trip. Check the next trip without an override.
 
-Forgetting a preference is easy when there's only one copy. Soon we'll have a summary, a vector index and a very inconvenient question about how many copies “delete” means.
+**Check.** You should find two rows. The last approved choice and its source belong to the same user. Filter by owner before passing anything to the model.
+
+Overwriting the old format worked fine. Would we want to overwrite the old platform if we needed to explain what the app showed at nine?

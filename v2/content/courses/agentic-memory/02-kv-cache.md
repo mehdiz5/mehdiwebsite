@@ -1,31 +1,43 @@
 ---
-title: "Why are we computing this again?"
-description: "Implement causal attention twice, check the outputs and calculate what a KV cache costs."
+title: "How a KV cache saves work"
+description: "Generate an answer one token at a time, check that caching preserves it and measure the cost in GPU memory."
 label: Agentic Memory / 60 min
 sample: false
 ---
 
-**60 min** · 15 for attention, 15 to implement caching, 10 for the memory calculation and 20 for a failure test and benchmark.
+**60 min** · 15 min for attention, 15 for caching, 10 for memory use and 20 for the lab.
 
-Okay so we've generated “Your talk is in” and now we want the next token. Let's pretend each word is a token. When we processed *talk*, did we know that *in* was going to show up?
+Your phone is writing “The train leaves from platform 5”. Imagine it started from “The” and repeated every calculation each time it added a word.
 
-No. And this very boring observation saves us quite a bit of money.
+When it gets to “platform”, the beginning hasn't changed. Can we keep some earlier work and use it again?
 
-## How attention moves information
+Yes. That's the idea behind a **key–value cache**, or KV cache. It saves intermediate calculations while the model writes. If the station switches platforms, a faster calculation on the same old input will still give you yesterday's answer.
 
-Give each token a row of numbers. We'll use X with shape T × d for T positions of width d. In one attention head, three learned projections give us queries Q, keys K and values V. A query asks what would be useful here. A key is what a position offers for matching. A value is what we actually mix into the answer. You can match a library catalogue entry and take home a book. The two can contain very different things.
+## What exactly can we reuse?
 
-> Q = XWq,   K = XWk,   V = XWv
+Imagine scanning a departure board. You're looking for Paris. You match a destination in one column and read the platform in another.
+
+- The **query** describes what you're looking for.
+- A **key** is what you compare the query with.
+- A **value** is the information you take from a match.
+
+In a model, these are vectors. A token can take a little information from several places. Suppose two matches get weights ¼ and ¾ and have values 8 and 20. The result is ¼ × 8 + ¾ × 20 = **17**. That's the basic operation of **attention**.
+
+## From that average to the equation
+
+Write each token's vector as one row of X. With T tokens and d numbers per token, X has shape T × d. One attention head uses three learned matrices to produce queries, keys and values.
+
+> Q = XWq, K = XWk, V = XWv
 >
 > Attention(Q, K, V) = softmax(QKᵀ / √dₖ + M) V
 
-Row i of QKᵀ contains one dot product per key. If independent components have mean zero and variance one, the variance of their dot product grows like dₖ. Dividing by its square root keeps the scale manageable. M is zero at allowed positions and negative infinity to the right of the diagonal. Softmax runs **across each row**, turning future weights into zeros.
+Read it from the inside out. Each query gets a match score against every key. Divide by the square root of the key width dₖ to keep long vectors from making the scores too large. Add the mask M. Softmax converts the allowed scores into weights that sum to one. Finally multiply by V to get the weighted average.
 
-Try two allowed scores, 0 and log 3. The probabilities are ¼ and ¾. Give the two values 8 and 20. Your output is 17. Now append a future value of a million. If the mask works, you still get 17 at the old position.
+For the example above, scores 0 and log 3 give weights ¼ and ¾. What if we append a future value of a million? An earlier token can't see the future. The **causal mask** adds negative infinity to future scores and zero elsewhere. The future weight becomes zero, so the earlier output stays 17.
 
-## First, the wasteful version
+## First run the whole calculation
 
-We're isolating one head with random weights. It won't produce English. It will make exactly the same caching decision as the head we'd use inside a much larger causal decoder. We supply fixed rows so the position of an old token never shifts.
+Use the `softmax` function from chapter 1. The random numbers let us check the math without loading a model. Predict whether the first four results will change when we add a fifth token.
 
 ```python
 rng = np.random.default_rng(17)
@@ -43,11 +55,11 @@ assert np.allclose(full(X[:4]), full(X[:5])[:4])
 print(full(X[:4])[-1, :4])
 ```
 
-Look at that assertion for a second. Append a row and every old output stays the same. The mask is the reason. Now stack another causal layer on top. It receives the same old outputs so its old keys and values stay unchanged too. You can repeat the argument all the way up a standard decoder in evaluation mode with fixed positions and weights.
+The assertion passes. The earlier tokens still see the same inputs. Stack another causal layer on top and the old rows it receives are unchanged too. This argument assumes the same weights, positions and earlier tokens, with randomness such as dropout switched off.
 
-## KV caching
+## Now keep the keys and values
 
-During **prefill** we process the prompt and keep its keys and values at each layer. During **decode** we project just the new row, append its K and V and score its query against the whole available prefix. An old query has already done its job. A new token still needs the old keys and values.
+During **prefill**, the model reads the prompt once and keeps the keys and values at each layer. During **decode**, each new token supplies a new query, key and value. We add its key and value to the cache and compare its query with every key so far. We can discard earlier queries because they've already produced their outputs.
 
 ```python
 def step(row, cache):
@@ -73,13 +85,13 @@ print("Maximum error", np.max(np.abs(slow - fast)))
 np.testing.assert_allclose(fast, slow, rtol=1e-6, atol=1e-8)
 ```
 
-Why no mask in `step`? The future rows aren't in the cache yet. If you append a whole block in parallel you have to handle visibility *within* the block again. Also, `vstack` copies arrays. It's wonderfully convenient for teaching and a questionable career choice for a serving engine.
+If the maximum error is close to zero, both versions give the same answer within numerical precision. `step` sees only the past and the current row. With a block of new tokens you'd need a mask inside that block. Also, `vstack` copies data on every step. Try preallocating space in the exercise.
 
-## The bill
+## How much work and how much memory?
 
-For one dense decoding step with t positions and fixed head width, recalculating the full score matrix takes order t² dot products. A single new query needs t. Over T successive one-token steps that's order T³ versus T² for attention scores. We haven't made long prompts free. Prefill still has dense quadratic attention work and the new query has to read the growing cache.
+For 100 positions, a full square of attention scores has 10,000 entries. The last row needs only 100. For t positions that's t² versus t scores per head. Over T one-token steps, repeatedly building the full square costs order T³, compared with T² for cached attention. This counts score calculations. Actual runtime also depends on moving data and running the other layers.
 
-Suppose our cache has B sequences, L layers, T tokens, Hₖᵥ key/value heads, width D per head and s bytes per element. With equal key and value widths and no padding or allocator overhead,
+The trade is memory. Count both keys and values for every sequence B, layer L, position T and key–value head Hₖᵥ. Each head has D numbers taking s bytes each.
 
 > bytes = 2 × B × L × T × Hₖᵥ × D × s
 
@@ -90,37 +102,31 @@ def gib(t, heads=8, batch=1, layers=32, width=128, size=2):
 print(gib(8192), gib(8192, heads=32), gib(8192, batch=4))
 ```
 
-That's 1, 4 and 4 GiB. The leading 2 counts K and V. The final 2 is bytes per element. Mixing those up is an impressively easy way to get the right answer for the wrong reason.
+The results are **1, 4 and 4 GiB**. The first 2 in the formula counts keys and values. The default `size=2` means two bytes per number. The formula leaves out padding, weights and temporary allocations.
 
-[Grouped-query attention](https://arxiv.org/abs/2305.13245) lets several query heads share a key/value head. You can see why that's attractive. Sharing heads changes the architecture. Simply deleting three quarters of an existing cache doesn't give you a trained GQA model.
-
-
-
-
-
-
-## A real run on a laptop GPU
-
-Here's one example with Qwen2.5 1.5B Instruct in bfloat16 on an RTX 3060 Laptop GPU. Each row uses the same 16 continuation tokens on both paths. We warmed up and alternated five trials per mode. These are median milliseconds per decode step, excluding prefill. You'll probably get different numbers. Keep your own.
-
-| Prefix tokens | Full pass | Cached | Full / cached |
-| --- | --- | --- | --- |
-| 128 | 41.68 ms | 34.03 ms | 1.22× |
-| 512 | 106.53 ms | 34.08 ms | 3.13× |
-| 2,048 | 424.48 ms | 32.65 ms | 13.00× |
-
-In an earlier run the shortest prompt actually went the other way. Small inputs leave a lot of room for launch and scheduling overhead. At 2,048 tokens the cached path also spent about 669 ms on prefill versus 404 ms for the full path in this run. If all you need is the very first prediction, quoting a 13× speedup would be quite misleading.
-
-For the actual model, K at 256 positions has shape (1, 2, 256, 128). There are 28 layers. Two tensors per layer at two bytes per element give 7,340,032 bytes, or 7 MiB. Compare that logical payload with the allocator peak, which includes weights and temporary tensors. The example uses different dimensions from the 32-layer calculation above.
-
+[Grouped-query attention](https://arxiv.org/abs/2305.13245) lets several query heads share a key–value head. That's why you count KV heads in the formula. [KVzip](https://arxiv.org/abs/2505.23416) asks a harder question. Can we discard some of the stored information before we know what the next query will be? If we do, we'll need to check answer quality as well as speed.
 
 ## GPU experiment
 
-Inspect one key tensor, then predict the byte count from the actual configuration. Compare cached and full logits in reduced precision. Record mean and maximum error, top token agreement and cosine similarity. Warm up both paths. Feed identical continuations, alternate trial order and synchronize CUDA on each side of the timer. Report prefill separately from median milliseconds per decode step and its quartiles. The synthetic IDs control length. They tell you nothing about language quality. [Open the Colab notebook](/agentic-memory/Agentic-Memory.ipynb) and run the GPU cells for this chapter.
+Time the first read and the following tokens separately. Give both versions exactly the same continuation. Warm up the GPU, alternate which version runs first and wait for GPU work to finish before reading the timer.
+
+Here are median milliseconds per new token from our RTX 3060 Laptop GPU with Qwen2.5 1.5B Instruct in bfloat16. We ran five trials per version with the same 16 continuation tokens. These are synthetic inputs for timing.
+
+| Input tokens | Recompute | Reuse cache | Recompute time / cached time |
+| --- | --- | --- | --- |
+| 128 | 43.39 ms | 46.52 ms | 0.93× |
+| 512 | 104.95 ms | 34.45 ms | 3.05× |
+| 2,048 | 420.43 ms | 38.64 ms | 10.88× |
+
+The short input was slightly slower with caching in this run. The trial times overlapped. At 2,048 tokens the cached version saved work on each new token but spent 682 ms on the initial read versus 403 ms without caching. Quoting a 10.88× speedup for a single first answer would be misleading.
+
+Check `K.shape` too. In our 1.5B example it's `(1, 2, 256, 128)`. At 28 layers and two bytes per element, keys and values together use 7 MiB. The GPU also holds the model, so its total allocation will be larger.
+
+[Run the chapter 2 GPU cells in the Colab notebook](/agentic-memory/Agentic-Memory.ipynb).
 
 ## Lab 2 · Break the cache
 
-Open the [cache experiment](/agentic-memory/lab.html#cache) and predict what doubling the prefix will do. Then run the following on your own machine.
+Predict what happens if you double the prefix length. Try the [interactive cache](/agentic-memory/lab.html#cache), then run this smaller test on your CPU.
 
 ```python
 from timeit import repeat
@@ -131,13 +137,11 @@ for length in [16, 64, 128]:
         print(length, use_cache, round(500 * np.median(times), 3), "ms")
 ```
 
-1. Plot the two columns against length. Explain why the small case might disappoint you. Count projections and score entries separately from elapsed time.
-2. Replace the first row with zeros *after* building a cache on the original prefix. Compare a stale last prediction with a clean run. Where must you restart if you edit position 4 in a multilayer decoder?
-3. Preallocate two arrays of shape `(len(X), d)`. Write into slot i and attend to `[:i+1]`. Rerun the equality check and timing. Keep the fastest correct version.
-4. Budget 6 GiB for KV alone with the defaults above. How many 8,192-token requests fit before overhead?
+1. Plot the two timings against length. Why might a short input give a disappointing speedup?
+2. Build a cache, then change the first input row to zeros. Compare the old final result with a fresh run. If you edit position 4, which positions can you still reuse?
+3. Allocate two arrays of shape `(len(X), d)` once. Write into slot i and read `[:i+1]`. Repeat the equality and timing checks.
+4. With 6 GiB for KV alone, how many 8,192-token requests fit using the defaults above?
 
-**Check.** Recompute from the earliest changed position, keeping only the matching prefix. Six requests fit in the idealized budget. A serving system must also check model identity, positions and cache isolation.
+**Check.** Keep the prefix before the earliest edit and recompute from there. Six requests fit before overhead. [More on caching in Transformers](https://huggingface.co/docs/transformers/cache_explanation).
 
-The schedule could change right now and we'd still get the exact same output, a little sooner. That's why ordinary KV caching alone won't teach our assistant about a room change.
-
-[Hugging Face's cache explanation](https://huggingface.co/docs/transformers/cache_explanation) is worth reading alongside the implementation.
+We've saved time. Next we'll see what happens when the most important sentence in the conversation disappears.

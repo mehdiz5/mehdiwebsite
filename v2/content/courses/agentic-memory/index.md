@@ -1,51 +1,57 @@
 ---
 title: "Agentic Memory"
-description: "From KV cache to RAG. Build a conference assistant that handles a last-minute room change and learns from a failed demo."
+description: "Build a travel assistant that finds your train platform, handles a last-minute change and opens your ticket when you lose signal."
 label: Intermediate / 8 hours
 cover: /agentic-memory/cover.webp
 tags: [Machine learning, Python, LLMs, AI agents, RAG]
 sample: false
 ---
 
-Try typing your name on an imaginary keyboard. Now tell me which finger you used for the third letter.
+You're at the station. You ask your phone two things.
 
-I quite like how the second question can take longer than the first. You can get very good at doing something without getting particularly good at explaining how you do it. And if our definition of memory is “being able to tell me something you remember”, we've already missed a pretty interesting part of the story.
+> Which platform is my train leaving from? Can you open my ticket?
 
-So let's build something. We have a speaker, a conference in three days and a demo that needs an internet connection. What could possibly go wrong?
+Yesterday it was platform 2. The departure board now says 5. You get to the barrier, tap the ticket link and... no signal.
 
-## How we'll spend the eight hours
+Let's build an assistant that checks the board, notices when the platform changes and learns to use a saved ticket when the link fails.
 
-This is a workshop. Give each chapter an hour **including the experiments**. Breaks are extra. Start with the plain model, keep the same notebook open and add one capability at a time. By the end we'll be able to remove individual pieces and measure what they bought us.
+## What do we mean by memory?
 
-| # | Question | What you'll leave with |
+Try typing your name. Now imagine someone shuffled the keys. You still know how to spell it. Why does it take you so much longer?
+
+That's the bit I like about muscle memory. Practice can make the same task cheaper to do. When we build software we can measure that. Did we get a more accurate answer? Did we get the same answer faster? Did a past mistake change what we did next time?
+
+An **agent** is a program that can choose an action, take it and check what happened. **Agentic memory** is how it keeps and uses information from earlier steps or earlier tasks. Sometimes that means looking up a fact. Sometimes it means reusing a calculation or changing a decision after a failed attempt.
+
+## Start here
+
+- **Just exploring?** [Try the interactive experiments](/agentic-memory/lab.html#time). The train changes platforms at 10. Your app hears about it at 11. Move the second slider and see what the app can tell you.
+- **Want to run the examples on a laptop?** [Download the workshop kit](/agentic-memory/workshop.zip). With Python 3.10 or newer, run `python -m pip install numpy` and then `python workshop.py` in the extracted folder. Try the exercises before opening `solutions.py`.
+- **Want to run a real language model?** [Download the notebook](/agentic-memory/Agentic-Memory.ipynb), then open [Colab](https://colab.research.google.com/) and choose *File → Upload notebook*. Select *Runtime → Change runtime type → GPU* and run the setup cells first.
+
+## Eight hours, one trip
+
+Allow an hour per chapter, including the exercises. Setup, downloads and breaks are extra. You'll need some Python. It helps to know how to multiply matrices. Keep the same Python session open because each chapter builds on the previous one.
+
+| Hour | The question | What you'll build |
 | --- | --- | --- |
-| 1 | What did the model already know? | A trained next-token baseline and a representation experiment |
-| 2 | Which computations did we just repeat? | A tested attention cache and a memory budget |
-| 3 | Can we still see the one line that mattered? | A context builder with a hard limit |
-| 4 | Where's the evidence? | A retriever with citations and a reason to abstain |
-| 5 | What survives a restart? | A scoped SQLite store |
-| 6 | Which room was correct yesterday? | Time-aware updates and a deletion test |
-| 7 | Will the demo fail the same way twice? | A skill distilled from verified outcomes |
-| 8 | Was memory worth it? | An agent, a replay suite and a case against your own design |
+| 1 | Why did it guess platform 2? | A tiny language model trained on past departures |
+| 2 | Why calculate the same thing for every new word? | A key–value (KV) cache that saves work |
+| 3 | How did it forget I have no signal? | A way to keep important instructions in a limited input |
+| 4 | Can it check the board before answering? | A search that gives the model a source to cite, called retrieval-augmented generation (RAG) |
+| 5 | Why do I have to pick PDF every time? | A small database for personal preferences |
+| 6 | What if the platform changes? | A lookup that checks the source and time of each update |
+| 7 | Will it try the same broken link tomorrow? | A rule based on previous attempts to open a ticket |
+| 8 | Did any of this actually help? | A test that scores the platform, source and action separately |
 
-## Before you start
+We'll use one fictional train per destination, departing after noon. The station board is a set of records we can edit. The ticket opens in a simulator. You don't need a real booking or any personal data.
 
-You'll want some Python, matrix multiplication and a rough idea of what a language model does. If you've forgotten softmax we'll work through it. All schedules, people in the examples and test outcomes are fictional.
+## Three questions about any memory
 
-**Start with the [Colab GPU notebook](/agentic-memory/Agentic-Memory.ipynb)**. Save the file, then go to [Colab](https://colab.research.google.com/), choose *File > Upload notebook* and select it. Choose *Runtime > Change runtime type > GPU* and run the setup cells before the workshop. Model downloads and runtime setup are outside the eight hours. Save a copy before your session ends.
+Say you check “remember my choice” when you pick PDF. **Where does that choice live?** In a database row. **What does it do?** Saves you a step next time. **How does it change?** You can switch to a wallet pass or delete the preference.
 
-We'll run Qwen2.5 Instruct in PyTorch. The notebook selects 7B with at least 22 GiB of free VRAM, otherwise 1.5B. Use the small profile to compare GPUs with the same weights. It picks bfloat16 where supported and float16 otherwise. We'll read actual KV tensors, measure synchronized latency, run dense retrieval on the GPU and inspect a generated plan against a simulator. Hardware availability varies. The first run needs internet for packages and public weights.
+[Hu and colleagues](https://arxiv.org/abs/2512.13564) call these three questions **forms, functions and dynamics**. We'll apply them to model weights, temporary calculations, saved facts and past attempts. Each time we'll ask one more question. What gets worse if we take this part away?
 
-[Download the workshop kit](/agentic-memory/workshop.zip) for the full notebook, solutions and the lighter Python track. The small NumPy examples expose the math and the deterministic tests isolate the agent's decisions. To run just those offline after installing NumPy, use `python workshop.py` with Python 3.10 or later. The web examples share state, so run them in chapter order.
+## GPU setup details
 
-[Open the interactive experiments](/agentic-memory/lab.html) to try the cache, retrieval and timeline without any setup.
-
-## A little reading on the side
-
-I borrowed three questions from [Hu et al., *Memory in the Age of AI Agents*](https://arxiv.org/abs/2512.13564). What form does the memory take? What job does it do? And how does it change? Keep those in the back of your head. We'll come back to them once we've actually had to make a few decisions.
-
-## Watch the talk
-
-[20-minute version](/agentic-memory/talk-20.html) or [39-minute version](/agentic-memory/talk.html). Use the arrow keys to step through the animations and F for fullscreen. The citations at the bottom of each slide open the papers.
-
-If you’re here for the research, try asking one question per paper. What can we evict before we know the next query? [KVzip](https://arxiv.org/abs/2505.23416) tests one answer. When is a lookup worth it? [Self-RAG](https://arxiv.org/abs/2310.11511) lets the model decide. Which older notes should a correction affect? [A-MEM](https://arxiv.org/abs/2502.12110) explores links between them. And if we change the task, will the skill we learned still help? That’s what [AFTER](https://arxiv.org/abs/2606.23127) tests.
+The notebook runs Qwen2.5 Instruct in PyTorch. It chooses the 7B model with at least 22 GiB of free GPU memory and 1.5B otherwise. Set `profile = "SMALL"` before loading if you want the same model on different GPUs. It uses bfloat16 where supported and float16 otherwise. The first run needs internet for packages and public weights. Save the notebook and results before the runtime ends.
